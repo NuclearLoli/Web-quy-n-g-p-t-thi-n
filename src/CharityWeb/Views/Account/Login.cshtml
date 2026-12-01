@@ -1,0 +1,65 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="clean-card p-4 p-md-5">
+            <h1 class="h4 fw-bold mb-1">Đăng nhập hệ thống</h1>
+            <p class="small text-muted mb-4">Vui lòng đăng nhập để truy cập Cổng Thiện Nguyện Quốc Gia.</p>
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                    <input asp-for="Email" id="loginEmail" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                    <input asp-for="Password" id="loginPassword" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary-gov w-100 mb-3">Đăng nhập</button>
+            </form>
+
+            <div class="text-center small mb-4">
+                Chưa có tài khoản? <a asp-action="Register" class="fw-semibold text-decoration-none">Đăng ký tài khoản Người dân</a>
+            </div>
+
+            <div class="bg-light border rounded p-3 small">
+                <div class="fw-bold mb-2">Chọn nhanh tài khoản Demo (Mật khẩu: <code>123456</code>):</div>
+                <div class="d-grid gap-1">
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start demo-fill" data-email="admin@thiennguyen.gov.vn">
+                        <strong>Admin:</strong> admin@thiennguyen.gov.vn
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start demo-fill" data-email="ketoan@thiennguyen.gov.vn">
+                        <strong>Kế toán:</strong> ketoan@thiennguyen.gov.vn
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start demo-fill" data-email="canbo@nghean.gov.vn">
+                        <strong>Cán bộ:</strong> canbo@nghean.gov.vn
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-start demo-fill" data-email="minhanh@gmail.com">
+                        <strong>Người dân:</strong> minhanh@gmail.com
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.demo-fill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('loginEmail').value = btn.getAttribute('data-email');
+                document.getElementById('loginPassword').value = '123456';
+            });
+        });
+    </script>
+}

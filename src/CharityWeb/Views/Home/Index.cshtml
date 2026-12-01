@@ -1,0 +1,135 @@
+﻿@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<!-- 1. GIỚI THIỆU GỌN & SỐ LIỆU MINH BẠCH -->
+<section class="py-3 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-light text-secondary border mb-2">Nghị định 93/2021/NĐ-CP • Cổng chính thức</span>
+            <h1 class="h2 fw-bold mb-2">
+                Quyên góp từ thiện trực tuyến minh bạch
+            </h1>
+            <p class="text-secondary mb-3">
+                Chiến dịch do Nhà nước chủ trì phát động. Người dân và Doanh nghiệp đóng góp trực tuyến, tra cứu sao kê và chứng từ giải ngân công khai.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Campaigns" class="btn btn-cta-gov px-4">Quyên góp ngay</a>
+                <a asp-controller="Statement" asp-action="Index" class="btn btn-outline-secondary px-4">Tra cứu sao kê</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="stat-strip p-3 p-md-4">
+                <div class="mb-2 pb-2 border-bottom">
+                    <div class="small text-muted">Tổng thực thu đã xác nhận</div>
+                    <div class="fs-4 fw-bold text-primary tabular-nums">@Model.TotalSystemDonations.ToString("N0") VNĐ</div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="small text-muted">Cam kết Tập đoàn</div>
+                        <div class="fs-6 fw-bold tabular-nums">@Model.TotalSystemPledged.ToString("N0") đ</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">Đã giải ngân</div>
+                        <div class="fs-6 fw-bold text-success tabular-nums">@Model.TotalSystemDisbursed.ToString("N0") đ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. BA TÍNH NĂNG CHÍNH TÁCH BIỆT RÕ RÀNG -->
+<section class="mb-4">
+    <h2 class="h6 fw-bold text-uppercase text-muted mb-3" style="letter-spacing: 0.04em;">Chức năng chính</h2>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="hub-card p-3 p-lg-4">
+                <div class="hub-icon mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                </div>
+                <h3 class="h6 fw-bold">1. Chiến dịch &amp; Quyên góp</h3>
+                <p class="small text-muted mb-3">Xem các chiến dịch đang mở, quét VietQR cá nhân hoặc chuyển khoản doanh nghiệp (có MST).</p>
+                <a asp-action="Campaigns" class="btn btn-primary-gov btn-sm mt-auto align-self-start">Mở danh sách chiến dịch &rarr;</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="hub-card p-3 p-lg-4">
+                <div class="hub-icon mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h3 class="h6 fw-bold">2. Sao kê Thu – Chi công khai</h3>
+                <p class="small text-muted mb-3">Tìm kiếm mã giao dịch đã xác nhận, xem ảnh biên bản giải ngân và xuất file CSV.</p>
+                <a asp-controller="Statement" asp-action="Index" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Tra cứu sao kê &rarr;</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="hub-card p-3 p-lg-4">
+                <div class="hub-icon mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
+                    </svg>
+                </div>
+                <h3 class="h6 fw-bold">3. Tin tức từ Chính phủ</h3>
+                <p class="small text-muted mb-3">Đọc thông báo, văn bản hướng dẫn và tin tức cứu trợ từ chinhphu.vn &amp; baochinhphu.vn.</p>
+                <a asp-controller="News" asp-action="Index" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Đọc tin Chính phủ &rarr;</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. CHIẾN DỊCH ĐANG MỞ (TỐI ĐA 2 CARD GỌN NHẸ) -->
+<section class="pt-3 border-top">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold text-uppercase text-muted mb-0" style="letter-spacing: 0.04em;">Chiến dịch đang tiếp nhận</h2>
+        <a asp-action="Campaigns" class="small fw-semibold text-decoration-none">Xem tất cả &rarr;</a>
+    </div>
+
+    @if (Model.Campaigns.Count == 0)
+    {
+        <div class="alert alert-light border">Hiện chưa có chiến dịch đang mở.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var item in Model.Campaigns)
+            {
+                <div class="col-md-6">
+                    <div class="clean-card h-100 p-3 p-md-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-light text-dark border">@item.Code</span>
+                            <span class="badge badge-status-active">Đang tiếp nhận</span>
+                        </div>
+                        <h3 class="h6 fw-bold mb-1">
+                            <a class="text-decoration-none text-dark" asp-action="Details" asp-route-id="@item.Id">@item.Title</a>
+                        </h3>
+                        <div class="small text-muted mb-2">@item.AgencyName</div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small mb-1 tabular-nums">
+                                <span>Thực thu: <strong class="text-primary">@item.TotalConfirmedDonations.ToString("N0") đ</strong></span>
+                                <span>Mục tiêu: <strong>@item.TargetAmount.ToString("N0") đ</strong></span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-gov" style="width: @item.ProgressPercent%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                            <span class="small text-muted">Hạn: @item.EndDate.ToString("dd/MM/yyyy")</span>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@item.Id">Chi tiết</a>
+                                <a class="btn btn-cta-gov btn-sm" asp-controller="Donate" asp-action="Create" asp-route-campaignId="@item.Id">Quyên góp</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

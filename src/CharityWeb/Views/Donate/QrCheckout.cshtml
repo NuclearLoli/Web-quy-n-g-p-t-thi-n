@@ -1,0 +1,63 @@
+@model DonationQrViewModel
+@{
+    ViewData["Title"] = "Mã chuyển khoản VietQR";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7" data-reveal>
+        <div class="card border p-4 p-md-5 shadow-sm text-center bg-white">
+            <span class="badge bg-warning-subtle text-warning-emphasis border align-self-center mb-2 px-3 py-2 rounded-pill">
+                Trạng thái: @Model.Donation.Status (Chờ đối soát ngân hàng)
+            </span>
+            <h1 class="h4 fw-bold mb-1">Quét mã VietQR để hoàn tất quyên góp</h1>
+            <p class="text-muted small mb-4">Vui lòng giữ nguyên nội dung chuyển khoản để Kế toán đối soát vào sao kê công khai.</p>
+
+            <div class="mb-4">
+                <img src="@Model.VietQrUrl" alt="Mã QR chuyển khoản @Model.Donation.TransferCode" class="img-fluid rounded-3 border p-2 bg-white shadow-sm" style="max-width: 280px;" />
+            </div>
+
+            <div class="text-start bg-light p-3 rounded-3 border mb-4">
+                <div class="row g-2 align-items-center small">
+                    <div class="col-4 text-muted">Chiến dịch:</div>
+                    <div class="col-8 fw-semibold">@Model.Campaign.Title</div>
+
+                    <div class="col-4 text-muted">Ngân hàng / STK:</div>
+                    <div class="col-8 d-flex align-items-center justify-content-between gap-2">
+                        <span><strong>@Model.Campaign.BankCode</strong> - <code>@Model.Campaign.BankAccountNo</code></span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-copy="@Model.Campaign.BankAccountNo">Sao chép</button>
+                    </div>
+
+                    <div class="col-4 text-muted">Chủ tài khoản:</div>
+                    <div class="col-8 fw-semibold">@Model.Campaign.BankAccountName</div>
+
+                    <div class="col-4 text-muted">Số tiền:</div>
+                    <div class="col-8 fw-bold text-primary fs-6 tabular-nums">@Model.Donation.Amount.ToString("N0") VNĐ</div>
+
+                    <div class="col-4 text-muted">Nội dung CK:</div>
+                    <div class="col-8 d-flex align-items-center justify-content-between gap-2">
+                        <code class="fs-6 fw-bold text-danger">@Model.Donation.TransferCode</code>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0" data-copy="@Model.Donation.TransferCode">Sao chép</button>
+                    </div>
+
+                    <div class="col-4 text-muted">Hiển thị công khai:</div>
+                    <div class="col-8">@(Model.Donation.IsAnonymous ? "Nhà hảo tâm ẩn danh" : Model.Donation.DonorName)</div>
+                    @if (Model.Donation.DonorType == "Corporate")
+                    {
+                        <div class="col-4 text-muted">Mã số thuế:</div>
+                        <div class="col-8"><code>@Model.Donation.TaxCode</code></div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Donation.CompanyAddress))
+                        {
+                            <div class="col-4 text-muted">Địa chỉ DN:</div>
+                            <div class="col-8">@Model.Donation.CompanyAddress</div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Details" asp-route-id="@Model.Campaign.Id">Về trang chiến dịch</a>
+                <a class="btn btn-primary-gov" asp-controller="Statement" asp-action="Index" asp-route-campaignId="@Model.Campaign.Id">Xem bảng sao kê công khai</a>
+            </div>
+        </div>
+    </div>
+</div>

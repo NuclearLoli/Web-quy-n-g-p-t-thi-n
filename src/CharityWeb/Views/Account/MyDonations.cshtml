@@ -1,0 +1,53 @@
+@model List<Donation>
+@{
+    ViewData["Title"] = "Lịch sử quyên góp của tôi";
+}
+
+<h1 class="h4 fw-bold mb-3">Lịch sử quyên góp của bạn</h1>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã GD</th>
+                    <th>Chiến dịch</th>
+                    <th class="text-end">Số tiền</th>
+                    <th>Hiển thị</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Bạn chưa có giao dịch nào.</td></tr>
+                }
+                else
+                {
+                    @foreach (var d in Model)
+                    {
+                        <tr>
+                            <td><code>@d.TransferCode</code></td>
+                            <td>@d.Campaign?.Title</td>
+                            <td class="text-end fw-semibold">@d.Amount.ToString("N0") đ</td>
+                            <td>@(d.IsAnonymous ? "Ẩn danh" : d.DonorName)</td>
+                            <td>
+                                <span class="badge @(d.Status == "Confirmed" ? "bg-success" : d.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
+                                    @d.Status
+                                </span>
+                            </td>
+                            <td class="small text-muted">@d.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-primary btn-sm"
+                                   asp-controller="Donate" asp-action="QrCheckout"
+                                   asp-route-id="@d.Id" asp-route-code="@d.TransferCode">Xem mã QR</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

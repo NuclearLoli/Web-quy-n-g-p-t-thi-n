@@ -1,0 +1,67 @@
+@model List<Pledge>
+@{
+    ViewData["Title"] = "Cam kết Tập đoàn";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Quản lý Cam kết Tập đoàn / Doanh nghiệp</h1>
+    <a class="btn btn-primary-gov" asp-action="Create">+ Ghi nhận cam kết mới</a>
+</div>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form method="get" class="card border-0 shadow-sm p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-10">
+            <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Tìm theo tên công ty hoặc Mã số thuế..." />
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Chiến dịch</th>
+                    <th>Tập đoàn / Doanh nghiệp</th>
+                    <th>MST</th>
+                    <th class="text-end">Cam kết</th>
+                    <th class="text-end">Đã thực chuyển</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    var paid = p.Donations.Where(d => d.Status == "Confirmed").Sum(d => d.Amount);
+                    <tr>
+                        <td><code>@p.Campaign?.Code</code></td>
+                        <td>
+                            <div class="fw-semibold">@p.CompanyName</div>
+                            @if (!string.IsNullOrEmpty(p.CompanyAddress))
+                            {
+                                <div class="small text-muted">@p.CompanyAddress</div>
+                            }
+                        </td>
+                        <td><code>@p.TaxCode</code></td>
+                        <td class="text-end">@p.PledgedAmount.ToString("N0") đ</td>
+                        <td class="text-end text-primary fw-semibold">@paid.ToString("N0") đ</td>
+                        <td><span class="badge bg-info text-dark">@p.Status</span></td>
+                        <td class="text-end">
+                            @if (p.Status != "Cancelled" && p.Status != "Fulfilled")
+                            {
+                                <form asp-action="Cancel" asp-route-id="@p.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Hủy</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

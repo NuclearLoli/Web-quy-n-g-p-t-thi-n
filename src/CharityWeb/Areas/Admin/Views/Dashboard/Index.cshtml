@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Bảng điều khiển Quản trị";
+    var summaries = (List<CampaignFinancialSummary>)ViewBag.Summaries;
+}
+
+<h1 class="h3 fw-bold mb-3">Quản trị Hoạt động Từ thiện</h1>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card border-warning">
+            <div class="small text-muted">Khoản thu chờ xác nhận (Pending)</div>
+            <div class="fs-3 fw-bold text-warning-emphasis">@ViewBag.PendingDonationsCount</div>
+            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant))
+            {
+                <a class="small text-decoration-none" asp-controller="Donations" asp-action="Index" asp-route-status="Pending">Xử lý ngay &rarr;</a>
+            }
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card border-info">
+            <div class="small text-muted">Phiếu giải ngân chờ duyệt (Draft)</div>
+            <div class="fs-3 fw-bold text-info-emphasis">@ViewBag.DraftDisbursementsCount</div>
+            <a class="small text-decoration-none" asp-controller="Disbursements" asp-action="Index" asp-route-status="Draft">Xem danh sách &rarr;</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card border-primary">
+            <div class="small text-muted">Cam kết Tập đoàn đang thực hiện</div>
+            <div class="fs-3 fw-bold text-primary">@ViewBag.ActivePledgesCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-4">
+    <h2 class="h5 fw-bold mb-3">Tổng hợp thu – chi theo Chiến dịch</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Chiến dịch</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thực thu</th>
+                    <th class="text-end">Đã giải ngân</th>
+                    <th class="text-end">Tồn quỹ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in summaries)
+                {
+                    <tr>
+                        <td><code>@c.Code</code></td>
+                        <td class="fw-semibold">@c.Title</td>
+                        <td>@c.Status</td>
+                        <td class="text-end text-primary fw-semibold">@c.TotalConfirmedDonations.ToString("N0") đ</td>
+                        <td class="text-end text-success fw-semibold">@c.TotalDisbursedAmount.ToString("N0") đ</td>
+                        <td class="text-end fw-bold">@c.RemainingBalance.ToString("N0") đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

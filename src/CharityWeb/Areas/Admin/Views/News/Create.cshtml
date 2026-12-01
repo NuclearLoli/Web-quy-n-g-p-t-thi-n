@@ -1,0 +1,43 @@
+@model GovArticle
+@{
+    ViewData["Title"] = "Thêm bài báo Chính phủ";
+}
+
+<h1 class="h3 fw-bold mb-3">Thêm bài viết từ Cổng Chính phủ</h1>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form asp-action="Create" method="post" class="card border p-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label asp-for="Title" class="form-label fw-semibold">Tiêu đề bài báo</label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Category" class="form-label fw-semibold">Chuyên mục</label>
+            <input asp-for="Category" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="SourceName" class="form-label fw-semibold">Tên nguồn</label>
+            <input asp-for="SourceName" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="SourceUrl" class="form-label fw-semibold">Đường dẫn gốc (https://...)</label>
+            <input asp-for="SourceUrl" class="form-control" placeholder="https://baochinhphu.vn/..." />
+            <span asp-validation-for="SourceUrl" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ImageUrl" class="form-label fw-semibold">Ảnh minh họa (để trống dùng ảnh mặc định)</label>
+            <input asp-for="ImageUrl" class="form-control" placeholder="/images/news/news-gov.svg hoặc https://..." />
+        </div>
+        <div class="col-12">
+            <label asp-for="Summary" class="form-label fw-semibold">Tóm tắt ngắn</label>
+            <textarea asp-for="Summary" rows="3" class="form-control"></textarea>
+        </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-between">
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary-gov">Lưu bài viết</button>
+    </div>
+</form>

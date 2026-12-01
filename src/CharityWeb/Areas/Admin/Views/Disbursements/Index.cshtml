@@ -1,0 +1,86 @@
+@model List<Disbursement>
+@{
+    ViewData["Title"] = "Quản lý Giải ngân";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Quản lý Giải ngân &amp; Chứng từ</h1>
+    <a class="btn btn-primary-gov" asp-action="Create">+ Lập phiếu đề xuất chi</a>
+</div>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form method="get" class="card border-0 shadow-sm p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Tìm theo mục đích chi, mã chiến dịch, đối tượng..." />
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Draft" selected="@((string?)ViewBag.Status == "Draft")">Draft (Chờ Kế toán duyệt)</option>
+                <option value="Disbursed" selected="@((string?)ViewBag.Status == "Disbursed")">Disbursed (Đã giải ngân)</option>
+                <option value="Rejected" selected="@((string?)ViewBag.Status == "Rejected")">Rejected</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Chiến dịch</th>
+                    <th>Đơn vị / Hộ nhận</th>
+                    <th>Nội dung chi</th>
+                    <th class="text-end">Số tiền</th>
+                    <th>Người lập / Duyệt</th>
+                    <th>Chứng từ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td><code>@d.Campaign?.Code</code></td>
+                        <td class="fw-semibold">@d.Beneficiary?.FullNameOrUnit</td>
+                        <td>@d.Purpose</td>
+                        <td class="text-end fw-bold">@d.Amount.ToString("N0") đ</td>
+                        <td class="small">
+                            <div>Lập: @d.Creator?.FullName</div>
+                            @if (d.Approver is not null)
+                            {
+                                <div class="text-success">Duyệt: @d.Approver.FullName</div>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(d.ProofImageUrl))
+                            {
+                                <a href="@d.ProofImageUrl" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">Xem</a>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(d.Status == "Disbursed" ? "bg-success" : d.Status == "Draft" ? "bg-warning text-dark" : "bg-secondary")">@d.Status</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (d.Status == "Draft" && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant)))
+                            {
+                                <form asp-action="Approve" asp-route-id="@d.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-success btn-sm">Duyệt giải ngân</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@d.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

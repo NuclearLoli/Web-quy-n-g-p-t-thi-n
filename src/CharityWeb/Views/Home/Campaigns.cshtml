@@ -1,0 +1,98 @@
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Danh sách Chiến dịch & Quyên góp";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Chiến dịch Chính phủ phát động</h1>
+        <p class="text-muted mb-0">Chọn một chiến dịch để xem thông tin chi tiết hoặc thực hiện quyên góp trực tuyến.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Campaigns" class="filter-pill @(string.IsNullOrEmpty(Model.Category) ? "active" : "")">Tất cả</a>
+        <a asp-action="Campaigns" asp-route-category="Disaster" class="filter-pill @(Model.Category == "Disaster" ? "active" : "")">Thiên tai</a>
+        <a asp-action="Campaigns" asp-route-category="Housing" class="filter-pill @(Model.Category == "Housing" ? "active" : "")">Xóa nhà tạm</a>
+        <a asp-action="Campaigns" asp-route-category="Medical" class="filter-pill @(Model.Category == "Medical" ? "active" : "")">Y tế</a>
+        <a asp-action="Campaigns" asp-route-category="Education" class="filter-pill @(Model.Category == "Education" ? "active" : "")">Giáo dục</a>
+    </div>
+</div>
+
+<form method="get" asp-action="Campaigns" class="clean-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="searchQ" class="form-label small fw-semibold mb-1">Tìm kiếm</label>
+            <input id="searchQ" name="q" value="@Model.Query" class="form-control" placeholder="Tên chiến dịch, mã (VD: CUUTRO26), cơ quan..." />
+        </div>
+        <div class="col-md-3">
+            <label for="catFilter" class="form-label small fw-semibold mb-1">Lĩnh vực</label>
+            <select id="catFilter" name="category" class="form-select">
+                <option value="">Tất cả lĩnh vực</option>
+                <option value="Disaster" selected="@(Model.Category == "Disaster")">Cứu trợ thiên tai</option>
+                <option value="Housing" selected="@(Model.Category == "Housing")">Xóa nhà tạm</option>
+                <option value="Medical" selected="@(Model.Category == "Medical")">Y tế</option>
+                <option value="Education" selected="@(Model.Category == "Education")">Giáo dục</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="statusFilter" class="form-label small fw-semibold mb-1">Trạng thái</label>
+            <select id="statusFilter" name="status" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Active" selected="@(Model.Status == "Active")">Đang mở</option>
+                <option value="Closed" selected="@(Model.Status == "Closed")">Đã đóng</option>
+                <option value="Completed" selected="@(Model.Status == "Completed")">Hoàn thành</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Lọc</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.Campaigns.Count == 0)
+{
+    <div class="alert alert-light border">Không tìm thấy chiến dịch phù hợp.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model.Campaigns)
+        {
+            <div class="col-md-6">
+                <div class="clean-card h-100 p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span class="badge bg-light text-dark border">@item.Code</span>
+                        <span class="badge @(item.IsAcceptingDonations ? "badge-status-active" : "badge-status-closed")">
+                            @(item.IsAcceptingDonations ? "Đang tiếp nhận" : "Đã khóa")
+                        </span>
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1">
+                        <a class="text-decoration-none text-dark" asp-action="Details" asp-route-id="@item.Id">@item.Title</a>
+                    </h2>
+                    <div class="small text-muted mb-3">@item.AgencyName</div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1 tabular-nums">
+                            <span>Thực thu: <strong class="text-primary">@item.TotalConfirmedDonations.ToString("N0") đ</strong></span>
+                            <span>Mục tiêu: <strong>@item.TargetAmount.ToString("N0") đ</strong></span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-gov" style="width: @item.ProgressPercent%"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="small text-muted">Hạn: @item.EndDate.ToString("dd/MM/yyyy")</span>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@item.Id">Chi tiết</a>
+                            @if (item.IsAcceptingDonations)
+                            {
+                                <a class="btn btn-cta-gov btn-sm" asp-controller="Donate" asp-action="Create" asp-route-campaignId="@item.Id">Quyên góp</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

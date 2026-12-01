@@ -1,0 +1,113 @@
+@{
+    var adminCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị Nội bộ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="admin-shell">
+        <aside class="admin-sidebar" aria-label="Menu quản trị nội bộ">
+            <a class="d-flex align-items-center gap-2 text-decoration-none fw-bold mb-3 px-2" asp-area="Admin" asp-controller="Dashboard" asp-action="Index" style="color: #0e7490;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span>Cổng Quản Trị Nội Bộ</span>
+            </a>
+
+            <div class="small text-muted px-2 mb-3">
+                Vai trò: <span class="badge bg-info-subtle text-info-emphasis border">@role</span>
+            </div>
+
+            <nav class="nav flex-column mb-auto">
+                <a class="admin-nav-link @(adminCtrl == "Dashboard" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tổng quan hệ thống</a>
+
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <a class="admin-nav-link @(adminCtrl == "Campaigns" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Campaigns" asp-action="Index">Quản lý Chiến dịch</a>
+                }
+
+                @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant))
+                {
+                    <a class="admin-nav-link @(adminCtrl == "Pledges" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Pledges" asp-action="Index">Cam kết Tập đoàn</a>
+                    <a class="admin-nav-link @(adminCtrl == "Donations" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Donations" asp-action="Index">Đối soát Khoản thu</a>
+                }
+
+                <a class="admin-nav-link @(adminCtrl == "Beneficiaries" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Beneficiaries" asp-action="Index">Đối tượng thụ hưởng</a>
+
+                <a class="admin-nav-link @(adminCtrl == "Disbursements" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Disbursements" asp-action="Index">Giải ngân &amp; Chứng từ</a>
+
+                @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff))
+                {
+                    <a class="admin-nav-link @(adminCtrl == "News" ? "active" : "")"
+                       asp-area="Admin" asp-controller="News" asp-action="Index">Tin từ Chính phủ</a>
+                }
+
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <a class="admin-nav-link @(adminCtrl == "Users" ? "active" : "")"
+                       asp-area="Admin" asp-controller="Users" asp-action="Index">Tài khoản &amp; Phân quyền</a>
+                }
+            </nav>
+
+            <div class="pt-3 mt-3 border-top d-grid gap-2">
+                <a class="btn btn-outline-secondary btn-sm" asp-area="" asp-controller="Home" asp-action="Index" asp-route-preview="true">
+                    Xem giao diện Người dân
+                </a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-grid">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    Hệ thống điều hành nội bộ — <strong>@User.Identity?.Name</strong>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary btn-sm" asp-area="" asp-controller="Statement" asp-action="Index">Xem Sao kê Công khai</a>
+                </div>
+            </header>
+
+            <main class="p-4 flex-grow-1">
+                @if (TempData["Success"] is string okMsg)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @okMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+                @if (TempData["Error"] is string errMsg)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @errMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

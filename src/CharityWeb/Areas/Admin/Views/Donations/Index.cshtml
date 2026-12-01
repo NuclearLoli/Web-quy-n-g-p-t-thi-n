@@ -1,0 +1,94 @@
+@model List<Donation>
+@{
+    ViewData["Title"] = "Đối soát Quyên góp";
+}
+
+<h1 class="h3 fw-bold mb-3">Đối soát &amp; Xác nhận Khoản thu</h1>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form method="get" class="card border-0 shadow-sm p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-5">
+            <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Tìm mã GD, tên người góp, MST..." />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Pending" selected="@((string?)ViewBag.Status == "Pending")">Pending (Chờ đối soát)</option>
+                <option value="Confirmed" selected="@((string?)ViewBag.Status == "Confirmed")">Confirmed (Đã vào quỹ)</option>
+                <option value="Rejected" selected="@((string?)ViewBag.Status == "Rejected")">Rejected</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="donorType" class="form-select">
+                <option value="">Tất cả loại</option>
+                <option value="Individual" selected="@((string?)ViewBag.DonorType == "Individual")">Cá nhân</option>
+                <option value="Corporate" selected="@((string?)ViewBag.DonorType == "Corporate")">Doanh nghiệp</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Lọc</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã GD</th>
+                    <th>Chiến dịch</th>
+                    <th>Người / DN ủng hộ</th>
+                    <th class="text-end">Số tiền</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác Kế toán</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td><code>@d.TransferCode</code></td>
+                        <td><span class="badge bg-light text-dark border">@d.Campaign?.Code</span></td>
+                        <td>
+                            <div class="fw-semibold">@d.DonorName @(d.IsAnonymous ? "(Ẩn danh public)" : "")</div>
+                            @if (!string.IsNullOrEmpty(d.TaxCode))
+                            {
+                                <div class="small text-muted">MST: @d.TaxCode @(!string.IsNullOrEmpty(d.CompanyAddress) ? $"— {d.CompanyAddress}" : "")</div>
+                            }
+                        </td>
+                        <td class="text-end fw-bold">@d.Amount.ToString("N0") đ</td>
+                        <td>
+                            <span class="badge @(d.Status == "Confirmed" ? "bg-success" : d.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">@d.Status</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (d.Status == "Pending")
+                            {
+                                <form asp-action="Confirm" asp-route-id="@d.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-success btn-sm">Xác nhận tiền vào</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@d.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button>
+                                </form>
+                            }
+                            else if (d.Status == "Confirmed" && d.DonorType == "Corporate")
+                            {
+                                if (d.TaxCertificateIssued)
+                                {
+                                    <span class="badge bg-info-subtle text-info-emphasis border">Đã cấp BB thuế TNDN</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="IssueTaxCertificate" asp-route-id="@d.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">Cấp BB thuế DN</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

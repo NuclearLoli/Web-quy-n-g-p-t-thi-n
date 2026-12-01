@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#F8FAFC"/>
+  <rect x="36" y="36" width="568" height="288" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="78" y="88" width="180" height="184" rx="12" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="2"/>
+  <path d="M168 128V228M124 156H212M138 228H198" stroke="#0E7490" stroke-width="8" stroke-linecap="round"/>
+  <rect x="292" y="102" width="236" height="18" rx="9" fill="#0F172A"/>
+  <rect x="292" y="138" width="268" height="12" rx="6" fill="#CBD5E1"/>
+  <rect x="292" y="162" width="240" height="12" rx="6" fill="#CBD5E1"/>
+  <rect x="292" y="214" width="170" height="36" rx="18" fill="#0E7490"/>
+  <text x="377" y="237" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">CỔNG CHÍNH PHỦ</text>
+</svg>

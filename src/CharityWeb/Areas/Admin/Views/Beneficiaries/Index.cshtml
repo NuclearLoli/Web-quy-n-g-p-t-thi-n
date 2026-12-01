@@ -1,0 +1,57 @@
+@model List<Beneficiary>
+@{
+    ViewData["Title"] = "Đối tượng thụ hưởng";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Quản lý Địa phương / Hộ dân thụ hưởng</h1>
+    <a class="btn btn-primary-gov" asp-action="Create">+ Thêm đối tượng</a>
+</div>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form method="get" class="card border-0 shadow-sm p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-10">
+            <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Tìm theo tên, tỉnh thành, mã định danh..." />
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Loại</th>
+                    <th>Tên hộ dân / Đơn vị</th>
+                    <th>Địa bàn</th>
+                    <th>Mã định danh (Chống trùng)</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>@(b.BeneficiaryType == "LocalAuthority" ? "Chính quyền địa phương" : "Hộ dân")</td>
+                        <td class="fw-semibold">@b.FullNameOrUnit</td>
+                        <td>@b.Ward, @b.Province</td>
+                        <td><code>@(b.IdentityCode ?? "-")</code></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@b.Id">Sửa</a>
+                            @if (User.IsInRole(Roles.Admin))
+                            {
+                                <form asp-action="Delete" asp-route-id="@b.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

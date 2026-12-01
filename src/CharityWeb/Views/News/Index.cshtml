@@ -1,0 +1,85 @@
+@model List<GovArticle>
+@{
+    ViewData["Title"] = "Tin tức & Văn bản từ Chính phủ";
+    var categories = (List<string>)ViewBag.Categories;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Tin tức &amp; Chính sách từ Trang Chính phủ</h1>
+        <p class="small text-muted mb-0">Tổng hợp thông tin chỉ đạo, cứu trợ thiên tai, an sinh xã hội từ <code>chinhphu.vn</code> và <code>baochinhphu.vn</code>.</p>
+    </div>
+    @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff))
+    {
+        <form asp-area="Admin" asp-controller="News" asp-action="SyncFromGov" method="post">
+            <button type="submit" class="btn btn-primary-gov btn-sm">Cập nhật tin từ Chính phủ</button>
+        </form>
+    }
+</div>
+
+<form method="get" class="clean-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label for="newsQ" class="form-label small fw-semibold mb-1">Tìm kiếm bài báo</label>
+            <input id="newsQ" name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Từ khóa: cứu trợ, Nghị định 93, nhà tạm..." />
+        </div>
+        <div class="col-md-4">
+            <label for="newsCat" class="form-label small fw-semibold mb-1">Chuyên mục</label>
+            <select id="newsCat" name="category" class="form-select form-select-sm">
+                <option value="">Tất cả chuyên mục</option>
+                @foreach (var cat in categories)
+                {
+                    <option value="@cat" selected="@((string?)ViewBag.Category == cat)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov btn-sm">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">Chưa có bài viết phù hợp.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var art in Model)
+        {
+            var img = string.IsNullOrWhiteSpace(art.ImageUrl) ? "/images/news/news-gov.svg" : art.ImageUrl;
+            <div class="col-md-6 col-lg-4">
+                <article class="clean-card h-100 overflow-hidden d-flex flex-column">
+                    <a href="@art.SourceUrl" target="_blank" rel="noopener noreferrer">
+                        <img src="@img"
+                             alt="@art.Title"
+                             class="news-thumb"
+                             loading="lazy"
+                             decoding="async"
+                             onerror="this.onerror=null;this.src='/images/news/news-gov.svg';" />
+                    </a>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="badge bg-info-subtle text-info-emphasis border">@art.Category</span>
+                            <span class="small text-muted">@art.PublishedAt.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <h2 class="h6 fw-bold mb-2 line-clamp-2">
+                            <a href="@art.SourceUrl" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                                @art.Title
+                            </a>
+                        </h2>
+                        @if (!string.IsNullOrWhiteSpace(art.Summary))
+                        {
+                            <p class="small text-muted mb-3 line-clamp-2">@art.Summary</p>
+                        }
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small">
+                            <span class="text-muted text-truncate me-2">@art.SourceName</span>
+                            <a href="@art.SourceUrl" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none text-nowrap">Đọc gốc &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

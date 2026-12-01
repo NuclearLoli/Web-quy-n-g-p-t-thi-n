@@ -1,0 +1,19 @@
+# Build & IDE artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+
+# Local database & uploaded runtime proofs
+*.mdf
+*.ldf
+src/CharityWeb/wwwroot/uploads/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

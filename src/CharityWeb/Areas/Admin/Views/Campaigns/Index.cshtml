@@ -1,0 +1,72 @@
+@model List<CampaignFinancialSummary>
+@{
+    ViewData["Title"] = "Quản lý Chiến dịch";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold mb-0">Quản lý Chiến dịch Chính phủ</h1>
+    <a class="btn btn-primary-gov" asp-action="Create">+ Tạo chiến dịch mới</a>
+</div>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form method="get" class="card border-0 shadow-sm p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Tìm theo tên hoặc mã chiến dịch..." />
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Active" selected="@((string?)ViewBag.Status == "Active")">Active</option>
+                <option value="Closed" selected="@((string?)ViewBag.Status == "Closed")">Closed</option>
+                <option value="Completed" selected="@((string?)ViewBag.Status == "Completed")">Completed</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Tiêu đề</th>
+                    <th class="text-end">Mục tiêu</th>
+                    <th class="text-end">Thực thu</th>
+                    <th>Hạn đóng sổ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><code>@c.Code</code></td>
+                        <td class="fw-semibold">@c.Title</td>
+                        <td class="text-end">@c.TargetAmount.ToString("N0") đ</td>
+                        <td class="text-end text-primary fw-semibold">@c.TotalConfirmedDonations.ToString("N0") đ</td>
+                        <td>@c.EndDate.ToString("dd/MM/yyyy")</td>
+                        <td><span class="badge bg-secondary">@c.Status</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@c.Id">Sửa</a>
+                            @if (c.Status == "Active")
+                            {
+                                <form asp-action="Close" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-warning btn-sm">Khóa cổng</button>
+                                </form>
+                            }
+                            <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

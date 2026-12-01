@@ -1,0 +1,115 @@
+﻿@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Cổng Thiện Nguyện Quốc Gia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100 bg-white">
+    <header class="sticky-top bg-white">
+        <nav class="navbar navbar-expand-lg navbar-gov py-2">
+            <div class="container">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index" style="color: #0e7490;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6.716-4.35-9.193-8.118C.816 9.855 2.095 5.5 6.135 5.5c2.164 0 3.74 1.193 4.865 2.587C12.125 6.693 13.701 5.5 15.865 5.5c4.04 0 5.319 4.355 3.328 7.382C18.716 16.65 12 21 12 21z" />
+                    </svg>
+                    <span>Thiện Nguyện Quốc Gia</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Home" && action == "Index" ? "active" : "")"
+                                   asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && (ctrl == "Home" && action is "Campaigns" or "Details" || ctrl == "Donate") ? "active" : "")"
+                                   asp-area="" asp-controller="Home" asp-action="Campaigns">Chiến dịch</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Statement" ? "active" : "")"
+                                   asp-area="" asp-controller="Statement" asp-action="Index">Sao kê</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "News" ? "active" : "")"
+                                   asp-area="" asp-controller="News" asp-action="Index">Tin Chính phủ</a>
+                            </li>
+                            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant) || User.IsInRole(Roles.Staff))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link nav-tab-link text-primary"
+                                       asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Quay lại Cổng Quản trị</a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" asp-area="" asp-controller="Account" asp-action="MyDonations">
+                                @User.Identity.Name (@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)
+                            </a>
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                            <a class="btn btn-primary-gov btn-sm" asp-area="" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content" class="container py-4 flex-grow-1">
+        @if (TempData["Success"] is string okMsg)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @okMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string errMsg)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @errMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 text-muted small">
+            <span>Cổng Thiện Nguyện Công Khai — Nghị định 93/2021/NĐ-CP &amp; Thông tư 41/2022/TT-BTC</span>
+            <div class="d-flex gap-3">
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Campaigns">Chiến dịch</a>
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Statement" asp-action="Index">Sao kê</a>
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="News" asp-action="Index">Tin Chính phủ</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

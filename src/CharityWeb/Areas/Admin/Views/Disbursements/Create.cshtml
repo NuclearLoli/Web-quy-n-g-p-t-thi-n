@@ -1,0 +1,51 @@
+@model Disbursement
+@{
+    ViewData["Title"] = "Lập phiếu đề xuất giải ngân";
+    var campaigns = (List<CampaignFinancialSummary>)ViewBag.Campaigns;
+    var beneficiaries = (List<Beneficiary>)ViewBag.Beneficiaries;
+}
+
+<h1 class="h3 fw-bold mb-3">Lập phiếu đề xuất giải ngân</h1>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="card border-0 shadow-sm p-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="CampaignId" class="form-label fw-semibold">Chiến dịch (kèm tồn quỹ khả dụng)</label>
+            <select asp-for="CampaignId" class="form-select">
+                @foreach (var c in campaigns)
+                {
+                    <option value="@c.Id">[@c.Code] @c.Title — Tồn quỹ: @c.RemainingBalance.ToString("N0") đ</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="BeneficiaryId" class="form-label fw-semibold">Đơn vị / Hộ dân thụ hưởng</label>
+            <select asp-for="BeneficiaryId" class="form-select">
+                @foreach (var b in beneficiaries)
+                {
+                    <option value="@b.Id">@b.FullNameOrUnit (@b.Province)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Amount" class="form-label fw-semibold">Số tiền giải ngân (VNĐ)</label>
+            <input asp-for="Amount" type="number" min="10000" class="form-control" />
+            <span asp-validation-for="Amount" class="text-danger small"></span>
+        </div>
+        <div class="col-md-8">
+            <label for="proofFile" class="form-label fw-semibold">Chứng từ / Biên bản bàn giao (.jpg, .png, .pdf &le; 5MB)</label>
+            <input id="proofFile" type="file" name="proofFile" accept=".jpg,.jpeg,.png,.pdf" class="form-control" />
+        </div>
+        <div class="col-12">
+            <label asp-for="Purpose" class="form-label fw-semibold">Nội dung chi</label>
+            <textarea asp-for="Purpose" rows="3" class="form-control"></textarea>
+            <span asp-validation-for="Purpose" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-between">
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary-gov">Gửi Kế toán duyệt</button>
+    </div>
+</form>

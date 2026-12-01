@@ -1,0 +1,210 @@
+@model CampaignDetailViewModel
+@{
+    ViewData["Title"] = Model.Campaign.Title;
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Trang chủ</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Campaign.Code</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="badge bg-info-subtle text-info-emphasis border">Mã chiến dịch: @Model.Campaign.Code</span>
+                <span class="badge @(Model.Summary.IsAcceptingDonations ? "badge-status-active" : "badge-status-closed")">
+                    @(Model.Summary.IsAcceptingDonations ? "Đang mở tiếp nhận" : "Đã khóa tiếp nhận")
+                </span>
+            </div>
+            <h1 class="h3 fw-bold mb-2">@Model.Campaign.Title</h1>
+            <p class="text-muted mb-3">
+                Cơ quan chủ trì: <strong>@Model.Campaign.AgencyName</strong> |
+                Thời gian vận động: @Model.Campaign.StartDate.ToString("dd/MM/yyyy") – @Model.Campaign.EndDate.ToString("dd/MM/yyyy") |
+                Cam kết giải ngân trước: <strong>@Model.Campaign.DistributionDeadline.ToString("dd/MM/yyyy")</strong>
+            </p>
+            <p class="mb-0">@Model.Campaign.Description</p>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <h2 class="h5 fw-bold mb-3">Tập đoàn / Doanh nghiệp cam kết đồng hành</h2>
+            @if (Model.Pledges.Count == 0)
+            {
+                <p class="text-muted mb-0">Chưa có cam kết doanh nghiệp nào cho chiến dịch này.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Doanh nghiệp</th>
+                                <th>MST</th>
+                                <th class="text-end">Cam kết</th>
+                                <th class="text-end">Đã chuyển</th>
+                                <th>Địa bàn chỉ định</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Pledges)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@p.CompanyName</td>
+                                    <td><code>@p.TaxCode</code></td>
+                                    <td class="text-end">@p.PledgedAmount.ToString("N0") đ</td>
+                                    <td class="text-end text-primary fw-semibold">@p.PaidAmount.ToString("N0") đ</td>
+                                    <td>@(string.IsNullOrEmpty(p.EarmarkedProvince) ? "Toàn chiến dịch" : p.EarmarkedProvince)</td>
+                                    <td class="text-end">
+                                        @if (Model.Summary.IsAcceptingDonations && p.Status != "Fulfilled")
+                                        {
+                                            <a class="btn btn-outline-primary btn-sm"
+                                               asp-controller="Donate" asp-action="Create"
+                                               asp-route-campaignId="@Model.Campaign.Id" asp-route-pledgeId="@p.Id">Chuyển đợt tiếp</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Sao kê Thu gần nhất (Công khai)</h2>
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="Statement" asp-action="Index" asp-route-campaignId="@Model.Campaign.Id">Xem toàn bộ sao kê</a>
+            </div>
+            @if (Model.RecentDonations.Count == 0)
+            {
+                <p class="text-muted mb-0">Chưa có giao dịch đã xác nhận.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã GD</th>
+                                <th>Nhà hảo tâm</th>
+                                <th>Loại</th>
+                                <th class="text-end">Số tiền</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.RecentDonations)
+                            {
+                                <tr>
+                                    <td><code>@d.TransferCode</code></td>
+                                    <td>@d.DisplayName</td>
+                                    <td>@(d.DonorType == "Corporate" ? "Doanh nghiệp" : "Cá nhân")</td>
+                                    <td class="text-end fw-semibold text-primary">@d.Amount.ToString("N0") đ</td>
+                                    <td class="small text-muted">@d.PaidAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card border-0 shadow-sm p-4">
+            <h2 class="h5 fw-bold mb-3">Nhật ký Giải ngân &amp; Chứng từ minh bạch</h2>
+            @if (Model.Disbursements.Count == 0)
+            {
+                <p class="text-muted mb-0">Chưa có đợt giải ngân nào hoàn tất.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Đơn vị / Hộ thụ hưởng</th>
+                                <th>Nội dung chi</th>
+                                <th class="text-end">Số tiền</th>
+                                <th>Chứng từ</th>
+                                <th>Ngày chi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.Disbursements)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@b.RecipientDisplay</td>
+                                    <td>@b.Purpose</td>
+                                    <td class="text-end fw-semibold text-success">@b.Amount.ToString("N0") đ</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(b.ProofImageUrl))
+                                        {
+                                            <a href="@b.ProofImageUrl" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Xem biên bản</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Đang cập nhật</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@b.DisbursedAt?.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm p-4 sticky-top" style="top: 1rem;">
+            <h2 class="h5 fw-bold mb-3">Tài chính chiến dịch</h2>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Đã thực thu</span>
+                    <strong class="text-primary">@Model.Summary.TotalConfirmedDonations.ToString("N0") đ</strong>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar progress-bar-gov" data-progress="@Model.Summary.ProgressPercent" style="width: @Model.Summary.ProgressPercent%"></div>
+                </div>
+                <div class="small text-muted">Mục tiêu: @Model.Summary.TargetAmount.ToString("N0") đ (@Model.Summary.ProgressPercent%)</div>
+            </div>
+
+            <ul class="list-group list-group-flush mb-3 small">
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span>Tổng cam kết DN:</span>
+                    <strong>@Model.Summary.TotalPledgedAmount.ToString("N0") đ</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span>Đã giải ngân:</span>
+                    <strong class="text-success">@Model.Summary.TotalDisbursedAmount.ToString("N0") đ</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span>Tồn quỹ hiện tại:</span>
+                    <strong>@Model.Summary.RemainingBalance.ToString("N0") đ</strong>
+                </li>
+            </ul>
+
+            <div class="bg-light p-3 rounded border mb-3 small">
+                <div class="fw-bold mb-1">Tài khoản tiếp nhận riêng (NĐ 93/2021):</div>
+                <div>Ngân hàng: <strong>@Model.Campaign.BankCode</strong></div>
+                <div>Số TK: <code>@Model.Campaign.BankAccountNo</code></div>
+                <div>Chủ TK: <strong>@Model.Campaign.BankAccountName</strong></div>
+            </div>
+
+            @if (Model.Summary.IsAcceptingDonations)
+            {
+                <a class="btn btn-cta-gov btn-lg w-100"
+                   asp-controller="Donate" asp-action="Create" asp-route-campaignId="@Model.Campaign.Id">
+                    Quyên góp cho chiến dịch này
+                </a>
+            }
+            else
+            {
+                <button class="btn btn-secondary btn-lg w-100" disabled>Đã khóa cổng tiếp nhận</button>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,72 @@
+@model Pledge
+@{
+    ViewData["Title"] = "Ghi nhận cam kết Tập đoàn";
+    var campaigns = (List<Campaign>)ViewBag.Campaigns;
+}
+
+<h1 class="h3 fw-bold mb-3">Ghi nhận cam kết tài trợ từ Doanh nghiệp</h1>
+<partial name="~/Areas/Admin/Views/Shared/_AdminNav.cshtml" />
+
+<form asp-action="Create" method="post" class="clean-card p-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="CampaignId" class="form-label fw-semibold">Chiến dịch</label>
+            <select asp-for="CampaignId" class="form-select">
+                @foreach (var c in campaigns)
+                {
+                    <option value="@c.Id">[@c.Code] @c.Title</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="TaxCode" class="form-label fw-semibold">Mã số thuế (tự động điền tên &amp; địa chỉ)</label>
+            <div class="input-group">
+                <input asp-for="TaxCode" id="pledgeTaxInput" class="form-control" placeholder="VD: 0100109106" />
+                <button type="button" id="btnPledgeLookup" class="btn btn-outline-primary">Tra cứu MST</button>
+            </div>
+            <span asp-validation-for="TaxCode" class="text-danger small"></span>
+            <div id="pledgeTaxStatus" class="small text-muted mt-1"></div>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="CompanyName" class="form-label fw-semibold">Tên pháp lý Tập đoàn / Công ty</label>
+            <input asp-for="CompanyName" id="pledgeNameInput" class="form-control" />
+            <span asp-validation-for="CompanyName" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="CompanyAddress" class="form-label fw-semibold">Địa chỉ doanh nghiệp</label>
+            <input asp-for="CompanyAddress" id="pledgeAddrInput" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="PledgedAmount" class="form-label fw-semibold">Số tiền cam kết (VNĐ)</label>
+            <input asp-for="PledgedAmount" type="number" class="form-control" />
+            <span asp-validation-for="PledgedAmount" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="EarmarkedProvince" class="form-label fw-semibold">Tỉnh chỉ định (nếu có)</label>
+            <input asp-for="EarmarkedProvince" class="form-control" placeholder="VD: Nghệ An" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="ContactEmail" class="form-label fw-semibold">Email liên hệ</label>
+            <input asp-for="ContactEmail" class="form-control" />
+        </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-between">
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary-gov">Lưu cam kết</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        if (window.initTaxLookup) {
+            window.initTaxLookup({
+                taxInputId: 'pledgeTaxInput',
+                nameInputId: 'pledgeNameInput',
+                addrInputId: 'pledgeAddrInput',
+                buttonId: 'btnPledgeLookup',
+                statusId: 'pledgeTaxStatus'
+            });
+        }
+    </script>
+}

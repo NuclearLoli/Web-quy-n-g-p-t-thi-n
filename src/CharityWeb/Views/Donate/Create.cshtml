@@ -1,0 +1,163 @@
+@model CreateDonationInput
+@{
+    ViewData["Title"] = "Quyên góp trực tuyến";
+    var campaign = (Campaign)ViewBag.Campaign;
+    var pledges = (List<Pledge>)ViewBag.Pledges;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="clean-card p-4 p-md-5">
+            <h1 class="h4 fw-bold mb-1">Quyên góp: @campaign.Title</h1>
+            <p class="text-muted small mb-4">Đơn vị tiếp nhận: <strong>@campaign.AgencyName</strong> | STK: <code>@campaign.BankCode - @campaign.BankAccountNo</code></p>
+
+            <form asp-action="Create" method="post">
+                <input type="hidden" asp-for="CampaignId" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Hình thức nhà hảo tâm</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="DonorType" value="Individual" id="typeInd" />
+                            <label class="form-check-label" for="typeInd">Người dân (Cá nhân)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="DonorType" value="Corporate" id="typeCorp" />
+                            <label class="form-check-label" for="typeCorp">Tập đoàn / Công ty lớn</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3" id="taxCodeGroup">
+                    <label asp-for="TaxCode" class="form-label fw-semibold">Mã số thuế (nhập để tự động điền tên &amp; địa chỉ công ty)</label>
+                    <div class="input-group">
+                        <input asp-for="TaxCode" id="corpTaxInput" class="form-control" placeholder="VD: 0100109106 hoặc 0100123456" />
+                        <button type="button" id="btnLookupTax" class="btn btn-outline-primary">Tra cứu MST</button>
+                    </div>
+                    <span asp-validation-for="TaxCode" class="text-danger small"></span>
+                    <div id="taxLookupStatus" class="small text-muted mt-1"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-12">
+                        <label asp-for="DonorName" class="form-label fw-semibold">Họ tên / Tên pháp lý doanh nghiệp</label>
+                        <input asp-for="DonorName" id="donorNameInput" class="form-control" placeholder="VD: Nguyễn Văn An hoặc Tên công ty" />
+                        <span asp-validation-for="DonorName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-12" id="companyAddressGroup">
+                        <label asp-for="CompanyAddress" class="form-label fw-semibold">Địa chỉ doanh nghiệp</label>
+                        <input asp-for="CompanyAddress" id="companyAddrInput" class="form-control" placeholder="Tự động điền theo mã số thuế" />
+                    </div>
+                </div>
+
+                @if (pledges.Count > 0)
+                {
+                    <div class="mb-3" id="pledgeGroup">
+                        <label asp-for="PledgeId" class="form-label fw-semibold">Gắn vào cam kết doanh nghiệp (nếu chuyển theo đợt)</label>
+                        <select asp-for="PledgeId" class="form-select">
+                            <option value="">-- Không gắn cam kết --</option>
+                            @foreach (var p in pledges)
+                            {
+                                <option value="@p.Id">@p.CompanyName (MST: @p.TaxCode) - Cam kết @p.PledgedAmount.ToString("N0") đ</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <span class="form-label fw-semibold d-block mb-2">Chọn nhanh mức ủng hộ</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="amount-chip" data-amount="100000">100.000 đ</button>
+                        <button type="button" class="amount-chip" data-amount="200000">200.000 đ</button>
+                        <button type="button" class="amount-chip" data-amount="500000">500.000 đ</button>
+                        <button type="button" class="amount-chip" data-amount="1000000">1.000.000 đ</button>
+                        <button type="button" class="amount-chip" data-amount="5000000">5.000.000 đ</button>
+                        <button type="button" class="amount-chip" data-amount="10000000">10.000.000 đ</button>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Amount" class="form-label fw-semibold">Số tiền quyên góp (VNĐ)</label>
+                        <input asp-for="Amount" id="amountInput" type="number" min="10000" step="1000" class="form-control tabular-nums" placeholder="100000" />
+                        <span asp-validation-for="Amount" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PaymentMethod" class="form-label fw-semibold">Phương thức chuyển</label>
+                        <select asp-for="PaymentMethod" class="form-select">
+                            <option value="VietQR">Quét mã VietQR</option>
+                            <option value="CorporateUNC">Ủy nhiệm chi Doanh nghiệp (UNC)</option>
+                            <option value="Cash">Nộp tiền mặt tại điểm tiếp nhận</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-7">
+                        <label asp-for="DonorEmail" class="form-label fw-semibold">Email nhận biên nhận (ẩn khỏi sao kê)</label>
+                        <input asp-for="DonorEmail" class="form-control" placeholder="email@example.com" />
+                        <span asp-validation-for="DonorEmail" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-5 d-flex align-items-end" id="anonGroup">
+                        <div class="form-check mb-2">
+                            <input asp-for="IsAnonymous" class="form-check-input" type="checkbox" id="chkAnon" />
+                            <label class="form-check-label" for="chkAnon">
+                                Ẩn danh trên bảng sao kê công khai
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between pt-2 border-top">
+                    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Details" asp-route-id="@campaign.Id">Quay lại</a>
+                    <button type="submit" class="btn btn-cta-gov px-4">Tạo mã quyên góp &amp; Lấy VietQR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const ind = document.getElementById('typeInd');
+            const corp = document.getElementById('typeCorp');
+            const taxGroup = document.getElementById('taxCodeGroup');
+            const addrGroup = document.getElementById('companyAddressGroup');
+            const anonGroup = document.getElementById('anonGroup');
+            const pledgeGroup = document.getElementById('pledgeGroup');
+            const amountInput = document.getElementById('amountInput');
+            const chips = document.querySelectorAll('.amount-chip');
+
+            function sync() {
+                const isCorp = corp.checked;
+                taxGroup.style.display = isCorp ? 'block' : 'none';
+                addrGroup.style.display = isCorp ? 'block' : 'none';
+                if (pledgeGroup) pledgeGroup.style.display = isCorp ? 'block' : 'none';
+                anonGroup.style.display = isCorp ? 'none' : 'flex';
+            }
+            ind.addEventListener('change', sync);
+            corp.addEventListener('change', sync);
+            sync();
+
+            chips.forEach(chip => {
+                chip.addEventListener('click', () => {
+                    chips.forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    amountInput.value = chip.getAttribute('data-amount');
+                });
+            });
+
+            if (window.initTaxLookup) {
+                window.initTaxLookup({
+                    taxInputId: 'corpTaxInput',
+                    nameInputId: 'donorNameInput',
+                    addrInputId: 'companyAddrInput',
+                    buttonId: 'btnLookupTax',
+                    statusId: 'taxLookupStatus'
+                });
+            }
+        })();
+    </script>
+}
