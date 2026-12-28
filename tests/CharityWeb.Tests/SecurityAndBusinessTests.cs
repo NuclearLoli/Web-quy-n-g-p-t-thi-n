@@ -17,13 +17,28 @@ public class SecurityAndBusinessTests(CharityWebFactory factory) : IClassFixture
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     [Fact]
-    public async Task UnauthenticatedUser_VisitingHomePage_RedirectsToLogin()
+    public async Task UnauthenticatedUser_CanViewPublicDashboardAndNews_DonateStillRequiresLogin()
     {
         var client = CreateNoRedirectClient();
-        var res = await client.GetAsync("/");
 
-        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
-        Assert.Contains("/Account/Login", res.Headers.Location?.ToString());
+        // Khách không cần đăng nhập vẫn xem được Dashboard, Tin Chính phủ và Sao kê hộ gia đình
+        var homeRes = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, homeRes.StatusCode);
+        var homeHtml = await homeRes.Content.ReadAsStringAsync();
+        Assert.Contains("Dashboard Hoạt động Từ thiện Quốc gia", homeHtml);
+        Assert.Contains("baochinhphu.vn", homeHtml);
+        Assert.Contains("Hộ ông Lô Văn Hợi", homeHtml);
+
+        var newsRes = await client.GetAsync("/News");
+        Assert.Equal(HttpStatusCode.OK, newsRes.StatusCode);
+
+        var hhRes = await client.GetAsync("/Statement/Households");
+        Assert.Equal(HttpStatusCode.OK, hhRes.StatusCode);
+
+        // Bấm Quyên góp vẫn bắt buộc đăng nhập (Phương án A)
+        var donateRes = await client.GetAsync("/Donate/Create?campaignId=1");
+        Assert.Equal(HttpStatusCode.Redirect, donateRes.StatusCode);
+        Assert.Contains("/Account/Login", donateRes.Headers.Location?.ToString());
     }
 
     [Fact]
@@ -267,13 +282,12 @@ public class SecurityAndBusinessTests(CharityWebFactory factory) : IClassFixture
     public async Task PublicHomeAndNewsPage_RenderGovArticlesOnWhiteLayout()
     {
         var client = factory.CreateClient();
-        await CharityWebFactory.LoginAsAsync(client, "minhanh@gmail.com");
 
         var homeHtml = await client.GetStringAsync("/");
         Assert.Contains("bg-white", homeHtml);
-        Assert.Contains("1. Chiến dịch &amp; Quyên góp", homeHtml);
-        Assert.Contains("2. Sao kê Thu – Chi công khai", homeHtml);
-        Assert.Contains("3. Tin tức từ Chính phủ", homeHtml);
+        Assert.Contains("Dashboard Hoạt động Từ thiện Quốc gia", homeHtml);
+        Assert.Contains("Hộ gia đình đã hỗ trợ", homeHtml);
+        Assert.Contains("Tin tức &amp; Chính sách từ Chính phủ", homeHtml);
 
         var campaignsHtml = await client.GetStringAsync("/Home/Campaigns");
         Assert.Contains("CUUTRO26", campaignsHtml);
@@ -307,11 +321,11 @@ public class SecurityAndBusinessTests(CharityWebFactory factory) : IClassFixture
     [Fact]
     public async Task AdminAndDonor_SeeCompletelyDifferentPortals()
     {
-        // 1. Người dân vào "/" -> thấy Cổng Người dân, KHÔNG thấy Cổng Quản trị nội bộ
+        // 1. Người dân vào "/" -> thấy Public Dashboard, KHÔNG thấy Cổng Quản trị nội bộ
         var donorClient = factory.CreateClient();
         await CharityWebFactory.LoginAsAsync(donorClient, "minhanh@gmail.com");
         var donorHome = await donorClient.GetStringAsync("/");
-        Assert.Contains("Chức năng chính", donorHome);
+        Assert.Contains("Dashboard Hoạt động Từ thiện Quốc gia", donorHome);
         Assert.DoesNotContain("Cổng Quản Trị Nội Bộ", donorHome);
 
         // 2. Admin vào "/" -> tự động điều hướng sang Cổng Quản trị Nội bộ có Sidebar đầy đủ tính năng
@@ -353,5 +367,90 @@ public class SecurityAndBusinessTests(CharityWebFactory factory) : IClassFixture
         var invalidRes = await client.GetFromJsonAsync<TaxLookupResult>("/Donate/LookupTaxCode?taxCode=../../etc/passwd");
         Assert.NotNull(invalidRes);
         Assert.False(invalidRes.Found);
+    }
+
+    [Fact]
+    public async Task HouseholdStatements_MaskIdentityCodeAndShowPublicDetails()
+    {
+        var client = factory.CreateClient();
+
+        // Chưa đăng nhập vẫn tra cứu được sao kê từng hộ gia đình & hồ sơ chi tiết hộ
+        var listHtml = await client.GetStringAsync("/Statement/Households");
+        Assert.Contains("Hộ ông Lô Văn Hợi", listHtml);
+        Assert.Contains("Hộ bà Vi Thị Lan", listHtml);
+        Assert.Contains("******0421", listHtml);
+        Assert.DoesNotContain("HN-NA-00421", listHtml);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CharityDbContext>();
+        var ben = await db.Beneficiaries.FirstAsync(b => b.IdentityCode == "HN-NA-00421");
+
+        var detailHtml = await client.GetStringAsync($"/Statement/Household/{ben.Id}");
+        Assert.Contains("Xây nhà đại đoàn kết", detailHtml);
+        Assert.Contains("******0421", detailHtml);
+        Assert.DoesNotContain("HN-NA-00421", detailHtml);
+    }
+
+    [Fact]
+    public async Task AdminHouseholdAllocation_EnforcesAmountCap_DuplicateCheck_AndCsvImport()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CharityDbContext>();
+        var service = scope.ServiceProvider.GetRequiredService<CharityService>();
+
+        var staff = await db.Users.FirstAsync(u => u.Role == Roles.Staff);
+        var campaign = await db.Campaigns.FirstAsync(c => c.Code == "CUUTRO26");
+        var benXa = await db.Beneficiaries.FirstAsync(b => b.BeneficiaryType == "LocalAuthority");
+        var benHoi = await db.Beneficiaries.FirstAsync(b => b.IdentityCode == "HN-NA-00421");
+
+        var draft = new Disbursement
+        {
+            CampaignId = campaign.Id,
+            BeneficiaryId = benXa.Id,
+            Amount = 500_000,
+            Purpose = "Đợt chi test phân bổ hộ",
+            CreatedBy = staff.Id,
+            Status = "Draft"
+        };
+        db.Disbursements.Add(draft);
+        await db.SaveChangesAsync();
+
+        // 1. Vượt quá tổng số tiền phiếu chi -> bị chặn
+        var (okOver, errOver) = await service.AddHouseholdAidAsync(draft.Id, new HouseholdDisbursement
+        {
+            BeneficiaryId = benHoi.Id,
+            CashAmount = 600_000,
+            SupportCategory = "Cứu trợ"
+        });
+        Assert.False(okOver);
+        Assert.Contains("vượt quá", errOver);
+
+        // 2. Thêm hợp lệ 200.000đ -> thành công
+        var (okAdd, _) = await service.AddHouseholdAidAsync(draft.Id, new HouseholdDisbursement
+        {
+            BeneficiaryId = benHoi.Id,
+            CashAmount = 200_000,
+            SupportCategory = "Cứu trợ"
+        });
+        Assert.True(okAdd);
+
+        // 3. Thêm trùng cùng hộ trong 1 đợt -> bị chặn
+        var (okDup, errDup) = await service.AddHouseholdAidAsync(draft.Id, new HouseholdDisbursement
+        {
+            BeneficiaryId = benHoi.Id,
+            CashAmount = 100_000,
+            SupportCategory = "Cứu trợ"
+        });
+        Assert.False(okDup);
+        Assert.Contains("đã có trong danh sách", errDup);
+
+        // 4. Import hàng loạt từ CSV (còn lại 300.000đ -> import 2 hộ mỗi hộ 150.000đ)
+        var csv = "IdentityCode,FullNameOrUnit,Province,Ward,HamletOrAddress,HouseholdSize,CashAmount,InKindItem,InKindValue,SupportCategory\n" +
+                  "HN-TEST-901,\"Hộ ông Test A\",\"Nghệ An\",\"Xã A\",\"Bản 1\",4,150000,\"5kg gạo\",100000,\"Cứu trợ\"\n" +
+                  "HN-TEST-902,\"Hộ bà Test B\",\"Nghệ An\",\"Xã A\",\"Bản 2\",3,150000,,0,\"Cứu trợ\"\n";
+        await using var ms = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var (okCsv, count, csvErr) = await service.ImportHouseholdCsvAsync(draft.Id, ms);
+        Assert.True(okCsv, csvErr);
+        Assert.Equal(2, count);
     }
 }

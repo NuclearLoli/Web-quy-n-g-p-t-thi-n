@@ -11,6 +11,7 @@ public class CharityDbContext(DbContextOptions<CharityDbContext> options) : DbCo
     public DbSet<Donation> Donations => Set<Donation>();
     public DbSet<Beneficiary> Beneficiaries => Set<Beneficiary>();
     public DbSet<Disbursement> Disbursements => Set<Disbursement>();
+    public DbSet<HouseholdDisbursement> HouseholdDisbursements => Set<HouseholdDisbursement>();
     public DbSet<GovArticle> GovArticles => Set<GovArticle>();
     public DbSet<CampaignFinancialSummary> CampaignSummaries => Set<CampaignFinancialSummary>();
 
@@ -87,6 +88,20 @@ public class CharityDbContext(DbContextOptions<CharityDbContext> options) : DbCo
             e.HasOne(x => x.Approver)
                 .WithMany()
                 .HasForeignKey(x => x.ApprovedBy)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<HouseholdDisbursement>(e =>
+        {
+            e.ToTable("HouseholdDisbursements", "dbo");
+            e.HasIndex(x => new { x.DisbursementId, x.BeneficiaryId }).IsUnique();
+            e.HasOne(x => x.Disbursement)
+                .WithMany(d => d.HouseholdDisbursements)
+                .HasForeignKey(x => x.DisbursementId)
+                .OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(x => x.Beneficiary)
+                .WithMany(b => b.HouseholdDisbursements)
+                .HasForeignKey(x => x.BeneficiaryId)
                 .OnDelete(DeleteBehavior.NoAction);
         });
 

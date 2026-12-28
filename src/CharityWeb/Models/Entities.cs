@@ -242,6 +242,12 @@ public class Beneficiary
     [StringLength(100)]
     public string? Ward { get; set; }
 
+    [StringLength(200)]
+    public string? HamletOrAddress { get; set; }
+
+    [Range(1, 50, ErrorMessage = "Số nhân khẩu từ 1 đến 50")]
+    public int? HouseholdSize { get; set; }
+
     [StringLength(50)]
     public string? IdentityCode { get; set; }
 
@@ -250,6 +256,7 @@ public class Beneficiary
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public ICollection<Disbursement> Disbursements { get; set; } = [];
+    public ICollection<HouseholdDisbursement> HouseholdDisbursements { get; set; } = [];
 }
 
 public class Disbursement
@@ -281,6 +288,38 @@ public class Disbursement
     public Beneficiary? Beneficiary { get; set; }
     public User? Creator { get; set; }
     public User? Approver { get; set; }
+    public ICollection<HouseholdDisbursement> HouseholdDisbursements { get; set; } = [];
+}
+
+public class HouseholdDisbursement
+{
+    public int Id { get; set; }
+    public int DisbursementId { get; set; }
+    public int BeneficiaryId { get; set; }
+
+    [Range(0, 10_000_000_000_000, ErrorMessage = "Số tiền không hợp lệ")]
+    public long CashAmount { get; set; }
+
+    [StringLength(250)]
+    public string? InKindItem { get; set; }
+
+    [Range(0, 10_000_000_000_000, ErrorMessage = "Giá trị hiện vật không hợp lệ")]
+    public long InKindValue { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập hạng mục hỗ trợ")]
+    [StringLength(100)]
+    public string SupportCategory { get; set; } = "Cứu trợ khẩn cấp";
+
+    public DateTime? DeliveredAt { get; set; }
+
+    [StringLength(500)]
+    public string? ProofPhotoUrl { get; set; }
+
+    public bool IsConfirmedReceived { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public Disbursement? Disbursement { get; set; }
+    public Beneficiary? Beneficiary { get; set; }
 }
 
 public class CampaignFinancialSummary

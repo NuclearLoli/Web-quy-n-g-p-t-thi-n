@@ -1,6 +1,7 @@
 using System.Text;
 using CharityWeb.Data;
 using CharityWeb.Models;
+using CharityWeb.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,181 @@ public class StatementController(CharityDbContext db) : Controller
     {
         var vm = await BuildStatementAsync(campaignId, q, donorType, fromDate, toDate);
         return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Households(int? campaignId, string? province, string? q)
+    {
+        var vm = await BuildHouseholdStatementAsync(campaignId, province, q);
+        return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Household(int id)
+    {
+        var ben = await db.Beneficiaries
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == id && b.BeneficiaryType == "Household");
+
+        if (ben is null)
+            return NotFound();
+
+        var rows = await db.HouseholdDisbursements
+            .AsNoTracking()
+            .Include(h => h.Disbursement).ThenInclude(d => d!.Campaign)
+            .Where(h => h.BeneficiaryId == id && h.Disbursement!.Status == "Disbursed")
+            .OrderByDescending(h => h.DeliveredAt ?? h.Disbursement!.DisbursedAt)
+            .Select(h => new HouseholdStatementItemDto
+            {
+                Id = h.Id,
+                BeneficiaryId = ben.Id,
+                DisbursementId = h.DisbursementId,
+                CampaignCode = h.Disbursement!.Campaign!.Code,
+                CampaignTitle = h.Disbursement.Campaign.Title,
+                HouseholdName = ben.FullNameOrUnit,
+                MaskedIdentityCode = CharityService.MaskIdentityCode(ben.IdentityCode),
+                Province = ben.Province,
+                Ward = ben.Ward,
+                HamletOrAddress = ben.HamletOrAddress,
+                HouseholdSize = ben.HouseholdSize,
+                CashAmount = h.CashAmount,
+                InKindItem = h.InKindItem,
+                InKindValue = h.InKindValue,
+                SupportCategory = h.SupportCategory,
+                DeliveredAt = h.DeliveredAt ?? h.Disbursement.DisbursedAt,
+                ProofPhotoUrl = h.ProofPhotoUrl ?? h.Disbursement.ProofImageUrl,
+                IsConfirmedReceived = h.IsConfirmedReceived
+            })
+            .ToListAsync();
+
+        var vm = new HouseholdDetailViewModel
+        {
+            BeneficiaryId = ben.Id,
+            HouseholdName = ben.FullNameOrUnit,
+            MaskedIdentityCode = CharityService.MaskIdentityCode(ben.IdentityCode),
+            Province = ben.Province,
+            Ward = ben.Ward,
+            HamletOrAddress = ben.HamletOrAddress,
+            HouseholdSize = ben.HouseholdSize,
+            TotalCashReceived = rows.Sum(x => x.CashAmount),
+            TotalInKindValueReceived = rows.Sum(x => x.InKindValue),
+            History = rows
+        };
+
+        return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportHouseholdsCsv(int? campaignId, string? province, string? q)
+    {
+        var vm = await BuildHouseholdStatementAsync(campaignId, province, q);
+        var sb = new StringBuilder();
+        sb.AppendLine("MaChienDich,HoGiaDinh,MaDinhDanhChe,TinhThanh,XaPhuong,ThonBan,HangMuc,TienMatVND,HienVat,GiaTriHienVatVND,NgayNhan");
+
+        foreach (var h in vm.Items)
+        {
+            sb.AppendLine(
+                $"\"{EscapeCsv(h.CampaignCode)}\",\"{EscapeCsv(h.HouseholdName)}\",\"{EscapeCsv(h.MaskedIdentityCode)}\",\"{EscapeCsv(h.Province)}\",\"{EscapeCsv(h.Ward ?? "")}\",\"{EscapeCsv(h.HamletOrAddress ?? "")}\",\"{EscapeCsv(h.SupportCategory)}\",{h.CashAmount},\"{EscapeCsv(h.InKindItem ?? "")}\",{h.InKindValue},\"{h.DeliveredAt:yyyy-MM-dd HH:mm}\"");
+        }
+
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"sao-ke-ho-gia-dinh-{DateTime.Now:yyyyMMdd}.csv");
+    }
+
+    private async Task<HouseholdStatementIndexViewModel> BuildHouseholdStatementAsync(
+        int? campaignId, string? province, string? q)
+    {
+        var baseQuery = db.HouseholdDisbursements
+            .AsNoTracking()
+            .Include(h => h.Beneficiary)
+            .Include(h => h.Disbursement).ThenInclude(d => d!.Campaign)
+            .Where(h => h.Disbursement!.Status == "Disbursed" && h.Beneficiary!.BeneficiaryType == "Household")
+            .AsQueryable();
+
+        if (campaignId.HasValue)
+            baseQuery = baseQuery.Where(h => h.Disbursement!.CampaignId == campaignId.Value);
+
+        if (!string.IsNullOrWhiteSpace(province))
+            baseQuery = baseQuery.Where(h => h.Beneficiary!.Province == province);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            baseQuery = baseQuery.Where(h =>
+                h.Beneficiary!.FullNameOrUnit.Contains(term) ||
+                (h.Beneficiary.Ward != null && h.Beneficiary.Ward.Contains(term)) ||
+                (h.Beneficiary.HamletOrAddress != null && h.Beneficiary.HamletOrAddress.Contains(term)) ||
+                h.SupportCategory.Contains(term) ||
+                h.Disbursement!.Campaign!.Code.Contains(term));
+        }
+
+        var rawItems = await baseQuery
+            .OrderByDescending(h => h.DeliveredAt ?? h.Disbursement!.DisbursedAt)
+            .Select(h => new
+            {
+                h.Id,
+                h.BeneficiaryId,
+                h.DisbursementId,
+                CampaignCode = h.Disbursement!.Campaign!.Code,
+                CampaignTitle = h.Disbursement.Campaign.Title,
+                h.Beneficiary!.FullNameOrUnit,
+                h.Beneficiary.IdentityCode,
+                h.Beneficiary.Province,
+                h.Beneficiary.Ward,
+                h.Beneficiary.HamletOrAddress,
+                h.Beneficiary.HouseholdSize,
+                h.CashAmount,
+                h.InKindItem,
+                h.InKindValue,
+                h.SupportCategory,
+                DeliveredAt = h.DeliveredAt ?? h.Disbursement.DisbursedAt,
+                ProofPhotoUrl = h.ProofPhotoUrl ?? h.Disbursement.ProofImageUrl,
+                h.IsConfirmedReceived
+            })
+            .ToListAsync();
+
+        var items = rawItems.Select(x => new HouseholdStatementItemDto
+        {
+            Id = x.Id,
+            BeneficiaryId = x.BeneficiaryId,
+            DisbursementId = x.DisbursementId,
+            CampaignCode = x.CampaignCode,
+            CampaignTitle = x.CampaignTitle,
+            HouseholdName = x.FullNameOrUnit,
+            MaskedIdentityCode = CharityService.MaskIdentityCode(x.IdentityCode),
+            Province = x.Province,
+            Ward = x.Ward,
+            HamletOrAddress = x.HamletOrAddress,
+            HouseholdSize = x.HouseholdSize,
+            CashAmount = x.CashAmount,
+            InKindItem = x.InKindItem,
+            InKindValue = x.InKindValue,
+            SupportCategory = x.SupportCategory,
+            DeliveredAt = x.DeliveredAt,
+            ProofPhotoUrl = x.ProofPhotoUrl,
+            IsConfirmedReceived = x.IsConfirmedReceived
+        }).ToList();
+
+        var provinces = await db.Beneficiaries
+            .AsNoTracking()
+            .Where(b => b.BeneficiaryType == "Household")
+            .Select(b => b.Province)
+            .Distinct()
+            .OrderBy(p => p)
+            .ToListAsync();
+
+        return new HouseholdStatementIndexViewModel
+        {
+            CampaignId = campaignId,
+            Province = province,
+            Query = q,
+            Campaigns = await db.Campaigns.AsNoTracking().OrderBy(c => c.Title).ToListAsync(),
+            Provinces = provinces,
+            Items = items,
+            DistinctHouseholdCount = items.Select(x => x.BeneficiaryId).Distinct().Count(),
+            TotalCashSupported = items.Sum(x => x.CashAmount),
+            TotalInKindValueSupported = items.Sum(x => x.InKindValue)
+        };
     }
 
     [HttpGet]
@@ -100,22 +276,36 @@ public class StatementController(CharityDbContext db) : Controller
             })
             .ToListAsync();
 
-        var disbursements = await disbQuery
+        var rawDisbursements = await disbQuery
             .OrderByDescending(x => x.DisbursedAt)
-            .Select(x => new PublicDisbursementDto
+            .Select(x => new
             {
-                Id = x.Id,
+                x.Id,
                 CampaignCode = x.Campaign!.Code,
-                RecipientDisplay = x.Beneficiary!.BeneficiaryType == "LocalAuthority"
-                    ? x.Beneficiary.FullNameOrUnit
-                    : $"Hộ dân tại {x.Beneficiary.Ward}, {x.Beneficiary.Province}",
-                Province = x.Beneficiary.Province,
-                Amount = x.Amount,
-                Purpose = x.Purpose,
-                ProofImageUrl = x.ProofImageUrl,
-                DisbursedAt = x.DisbursedAt
+                x.Beneficiary!.BeneficiaryType,
+                x.Beneficiary.FullNameOrUnit,
+                x.Beneficiary.IdentityCode,
+                x.Beneficiary.Province,
+                x.Amount,
+                x.Purpose,
+                x.ProofImageUrl,
+                x.DisbursedAt
             })
             .ToListAsync();
+
+        var disbursements = rawDisbursements.Select(x => new PublicDisbursementDto
+        {
+            Id = x.Id,
+            CampaignCode = x.CampaignCode,
+            RecipientDisplay = x.BeneficiaryType == "LocalAuthority"
+                ? x.FullNameOrUnit
+                : $"{x.FullNameOrUnit} ({CharityService.MaskIdentityCode(x.IdentityCode)})",
+            Province = x.Province,
+            Amount = x.Amount,
+            Purpose = x.Purpose,
+            ProofImageUrl = x.ProofImageUrl,
+            DisbursedAt = x.DisbursedAt
+        }).ToList();
 
         return new StatementIndexViewModel
         {

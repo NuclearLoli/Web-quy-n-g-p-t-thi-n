@@ -8,15 +8,18 @@
         <h1 class="h3 fw-bold mb-1">Sao kê Thu – Chi Công khai</h1>
         <p class="text-muted mb-0">Tra cứu minh bạch các khoản đóng góp đã xác nhận và chứng từ giải ngân.</p>
     </div>
-    <a class="btn btn-outline-success"
-       asp-action="ExportCsv"
-       asp-route-campaignId="@Model.CampaignId"
-       asp-route-q="@Model.Query"
-       asp-route-donorType="@Model.DonorType"
-       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
-       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">
-        Xuất sao kê CSV
-    </a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Households">Sao kê chi tiết Hộ gia đình &rarr;</a>
+        <a class="btn btn-outline-success"
+           asp-action="ExportCsv"
+           asp-route-campaignId="@Model.CampaignId"
+           asp-route-q="@Model.Query"
+           asp-route-donorType="@Model.DonorType"
+           asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+           asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">
+            Xuất sao kê CSV
+        </a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="clean-card p-3 mb-4">

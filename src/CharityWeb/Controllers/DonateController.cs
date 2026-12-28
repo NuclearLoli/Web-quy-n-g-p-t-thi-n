@@ -2,12 +2,14 @@ using System.Security.Claims;
 using CharityWeb.Data;
 using CharityWeb.Models;
 using CharityWeb.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace CharityWeb.Controllers;
 
+[Authorize]
 public class DonateController(
     CharityDbContext db,
     CharityService charityService,

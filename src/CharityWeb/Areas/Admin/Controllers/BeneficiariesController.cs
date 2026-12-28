@@ -87,6 +87,8 @@ public class BeneficiariesController(CharityDbContext db) : Controller
         existing.FullNameOrUnit = model.FullNameOrUnit;
         existing.Province = model.Province;
         existing.Ward = model.Ward;
+        existing.HamletOrAddress = model.HamletOrAddress;
+        existing.HouseholdSize = model.HouseholdSize;
         existing.IdentityCode = model.IdentityCode;
         existing.Notes = model.Notes;
 

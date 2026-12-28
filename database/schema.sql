@@ -20,6 +20,7 @@ GO
 -- Xóa bảng theo thứ tự phụ thuộc nếu chạy lại script từ đầu
 DROP VIEW IF EXISTS dbo.vw_CampaignFinancialSummary;
 DROP TABLE IF EXISTS dbo.GovArticles;
+DROP TABLE IF EXISTS dbo.HouseholdDisbursements;
 DROP TABLE IF EXISTS dbo.Disbursements;
 DROP TABLE IF EXISTS dbo.Donations;
 DROP TABLE IF EXISTS dbo.Pledges;
@@ -119,7 +120,9 @@ CREATE TABLE dbo.Beneficiaries (
     FullNameOrUnit  NVARCHAR(200) NOT NULL,
     Province        NVARCHAR(100) NOT NULL,
     Ward            NVARCHAR(100) NULL,
-    IdentityCode    NVARCHAR(50)  NULL, -- Mã hộ nghèo hoặc mã đơn vị hành chính
+    HamletOrAddress NVARCHAR(200) NULL, -- Thôn / Xóm / Bản / Địa chỉ chi tiết
+    HouseholdSize   INT           NULL CONSTRAINT CK_Beneficiaries_Size CHECK (HouseholdSize IS NULL OR HouseholdSize > 0),
+    IdentityCode    NVARCHAR(50)  NULL, -- Mã hộ nghèo hoặc mã đơn vị hành chính (được che khi công khai)
     Notes           NVARCHAR(500) NULL,
     CreatedAt       DATETIME2     NOT NULL DEFAULT SYSDATETIME()
 );
@@ -154,6 +157,28 @@ CREATE INDEX IX_Donations_Campaign_Status_PaidAt
 
 CREATE INDEX IX_Disbursements_Campaign_Status
     ON dbo.Disbursements(CampaignId, Status);
+GO
+
+-- 6b. Chi tiết giải ngân tới từng Hộ gia đình (Minh bạch từng hộ thuộc 1 đợt giải ngân)
+CREATE TABLE dbo.HouseholdDisbursements (
+    Id                  INT IDENTITY(1,1) PRIMARY KEY,
+    DisbursementId      INT           NOT NULL REFERENCES dbo.Disbursements(Id),
+    BeneficiaryId       INT           NOT NULL REFERENCES dbo.Beneficiaries(Id),
+    CashAmount          BIGINT        NOT NULL CONSTRAINT CK_HouseholdDisb_Cash CHECK (CashAmount >= 0),
+    InKindItem          NVARCHAR(250) NULL,
+    InKindValue         BIGINT        NOT NULL DEFAULT 0 CONSTRAINT CK_HouseholdDisb_InKind CHECK (InKindValue >= 0),
+    SupportCategory     NVARCHAR(100) NOT NULL,
+    DeliveredAt         DATETIME2     NULL,
+    ProofPhotoUrl       NVARCHAR(500) NULL,
+    IsConfirmedReceived BIT           NOT NULL DEFAULT 1,
+    CreatedAt           DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT CK_HouseholdDisb_HasValue CHECK (CashAmount > 0 OR InKindValue > 0),
+    CONSTRAINT UQ_HouseholdDisb_Disb_Ben UNIQUE (DisbursementId, BeneficiaryId)
+);
+GO
+
+CREATE INDEX IX_HouseholdDisbursements_BeneficiaryId
+    ON dbo.HouseholdDisbursements(BeneficiaryId);
 GO
 
 -- 7. Tin tức & Thông báo chính thức từ Cổng TTĐT / Báo Điện tử Chính phủ

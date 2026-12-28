@@ -30,31 +30,32 @@
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-3">
-                        @if (User.Identity?.IsAuthenticated == true)
+                        <li class="nav-item">
+                            <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Home" && action == "Index" ? "active" : "")"
+                               asp-area="" asp-controller="Home" asp-action="Index">Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && (ctrl == "Home" && action is "Campaigns" or "Details" || ctrl == "Donate") ? "active" : "")"
+                               asp-area="" asp-controller="Home" asp-action="Campaigns">Chiến dịch</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Statement" && action == "Index" ? "active" : "")"
+                               asp-area="" asp-controller="Statement" asp-action="Index">Sao kê Thu–Chi</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Statement" && action is "Households" or "Household" ? "active" : "")"
+                               asp-area="" asp-controller="Statement" asp-action="Households">Sao kê Hộ dân</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "News" ? "active" : "")"
+                               asp-area="" asp-controller="News" asp-action="Index">Tin Chính phủ</a>
+                        </li>
+                        @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant) || User.IsInRole(Roles.Staff))
                         {
                             <li class="nav-item">
-                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Home" && action == "Index" ? "active" : "")"
-                                   asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                                <a class="nav-link nav-tab-link text-primary"
+                                   asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Quản trị</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && (ctrl == "Home" && action is "Campaigns" or "Details" || ctrl == "Donate") ? "active" : "")"
-                                   asp-area="" asp-controller="Home" asp-action="Campaigns">Chiến dịch</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "Statement" ? "active" : "")"
-                                   asp-area="" asp-controller="Statement" asp-action="Index">Sao kê</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link nav-tab-link @(string.IsNullOrEmpty(area) && ctrl == "News" ? "active" : "")"
-                                   asp-area="" asp-controller="News" asp-action="Index">Tin Chính phủ</a>
-                            </li>
-                            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant) || User.IsInRole(Roles.Staff))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link nav-tab-link text-primary"
-                                       asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Quay lại Cổng Quản trị</a>
-                                </li>
-                            }
                         }
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-auto">
@@ -101,7 +102,7 @@
             <span>Cổng Thiện Nguyện Công Khai — Nghị định 93/2021/NĐ-CP &amp; Thông tư 41/2022/TT-BTC</span>
             <div class="d-flex gap-3">
                 <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Campaigns">Chiến dịch</a>
-                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Statement" asp-action="Index">Sao kê</a>
+                <a class="text-decoration-none text-muted" asp-area="" asp-controller="Statement" asp-action="Households">Sao kê hộ dân</a>
                 <a class="text-decoration-none text-muted" asp-area="" asp-controller="News" asp-action="Index">Tin Chính phủ</a>
             </div>
         </div>

@@ -1,0 +1,182 @@
+@model DisbursementDetailViewModel
+@{
+    ViewData["Title"] = $"Chi tiết đợt giải ngân #{Model.Disbursement.Id}";
+    var d = Model.Disbursement;
+    var isDraft = d.Status == "Draft";
+    var pct = d.Amount <= 0 ? 0 : (int)Math.Min(100, Math.Round((double)Model.AllocatedCash * 100 / d.Amount));
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Chi tiết Đợt giải ngân #@d.Id (@d.Campaign?.Code)</h1>
+        <p class="text-muted small mb-0">
+            Đơn vị/Hộ đầu mối: <strong>@d.Beneficiary?.FullNameOrUnit</strong> |
+            Người lập: <strong>@d.Creator?.FullName</strong> |
+            Trạng thái: <span class="badge @(d.Status == "Disbursed" ? "bg-success" : d.Status == "Draft" ? "bg-warning text-dark" : "bg-secondary")">@d.Status</span>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Danh sách giải ngân</a>
+        @if (isDraft && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant)))
+        {
+            <form asp-action="Approve" asp-route-id="@d.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-success btn-sm">Duyệt giải ngân ngay</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="clean-card p-3 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+            <div class="small text-muted">Nội dung chi</div>
+            <div class="fw-semibold">@d.Purpose</div>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex justify-content-between small mb-1 tabular-nums">
+                <span>Đã phân bổ cho hộ: <strong class="text-primary">@Model.AllocatedCash.ToString("N0") đ</strong></span>
+                <span>Tổng phiếu chi: <strong>@d.Amount.ToString("N0") đ</strong> (Còn lại: @Model.RemainingAllocatable.ToString("N0") đ)</span>
+            </div>
+            <div class="progress">
+                <div class="progress-bar progress-bar-gov" style="width: @pct%"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isDraft)
+{
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="clean-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Cách 1: Thêm từng Hộ gia đình lẻ</h2>
+                @if (Model.Households.Count == 0)
+                {
+                    <div class="alert alert-warning small">Chưa có hộ gia đình nào trong danh mục. Hãy <a asp-controller="Beneficiaries" asp-action="Create">thêm hộ dân</a> hoặc dùng Import CSV bên cạnh.</div>
+                }
+                else
+                {
+                    <form asp-action="AddHouseholdAid" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="disbursementId" value="@d.Id" />
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Chọn hộ gia đình</label>
+                                <select name="BeneficiaryId" class="form-select form-select-sm" required>
+                                    @foreach (var h in Model.Households)
+                                    {
+                                        <option value="@h.Id">@h.FullNameOrUnit (@h.IdentityCode - @h.Ward, @h.Province)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Hạng mục hỗ trợ</label>
+                                <input name="SupportCategory" class="form-control form-control-sm" value="Cứu trợ khẩn cấp" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Tiền mặt (VNĐ)</label>
+                                <input name="CashAmount" type="number" min="0" step="1000" value="0" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Hiện vật (nếu có)</label>
+                                <input name="InKindItem" class="form-control form-control-sm" placeholder="VD: 10kg gạo" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Giá trị hiện vật (VNĐ)</label>
+                                <input name="InKindValue" type="number" min="0" step="1000" value="0" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Ảnh biên bản ký nhận riêng (tùy chọn)</label>
+                                <input name="proofPhoto" type="file" accept=".jpg,.jpeg,.png,.pdf" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary-gov btn-sm w-100">+ Thêm hộ</button>
+                            </div>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="clean-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold mb-0">Cách 2: Import hàng loạt từ CSV</h2>
+                    <a asp-action="DownloadHouseholdCsvTemplate" class="btn btn-outline-secondary btn-sm py-0">Tải CSV mẫu</a>
+                </div>
+                <p class="small text-muted mb-3">
+                    Hệ thống tự động đối chiếu theo <code>IdentityCode</code> để tránh trùng lặp, hoặc tự tạo hồ sơ hộ mới nếu chưa có.
+                </p>
+                <form asp-action="ImportHouseholdsCsv" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="disbursementId" value="@d.Id" />
+                    <div class="mb-3">
+                        <label for="csvFile" class="form-label small fw-semibold">Chọn tệp .csv (&le; 2MB)</label>
+                        <input id="csvFile" type="file" name="csvFile" accept=".csv" class="form-control form-control-sm" required />
+                    </div>
+                    <button type="submit" class="btn btn-cta-gov btn-sm w-100">Import danh sách hộ gia đình</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="clean-card p-3">
+    <h2 class="h6 fw-bold mb-3">Danh sách Hộ gia đình trong đợt giải ngân (@Model.Items.Count hộ)</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabular-nums">
+            <thead>
+                <tr>
+                    <th>Tên hộ gia đình</th>
+                    <th>Mã định danh</th>
+                    <th>Địa bàn</th>
+                    <th>Hạng mục</th>
+                    <th class="text-end">Tiền mặt</th>
+                    <th>Hiện vật</th>
+                    <th>Chứng từ</th>
+                    @if (isDraft)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="@(isDraft ? 8 : 7)" class="text-center text-muted py-3">Chưa phân bổ xuống từng hộ gia đình.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Beneficiary?.FullNameOrUnit</td>
+                            <td><code>@(item.Beneficiary?.IdentityCode ?? "-")</code></td>
+                            <td class="small">@item.Beneficiary?.HamletOrAddress, @item.Beneficiary?.Ward, @item.Beneficiary?.Province</td>
+                            <td class="small">@item.SupportCategory</td>
+                            <td class="text-end fw-bold text-success">@item.CashAmount.ToString("N0") đ</td>
+                            <td class="small">@(string.IsNullOrEmpty(item.InKindItem) ? "-" : $"{item.InKindItem} ({item.InKindValue:N0} đ)")</td>
+                            <td>
+                                @{
+                                    var img = item.ProofPhotoUrl ?? d.ProofImageUrl;
+                                }
+                                @if (!string.IsNullOrEmpty(img))
+                                {
+                                    <a href="@img" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">Xem</a>
+                                }
+                            </td>
+                            @if (isDraft)
+                            {
+                                <td class="text-end">
+                                    <form asp-action="RemoveHouseholdAid" method="post" class="d-inline">
+                                        <input type="hidden" name="disbursementId" value="@d.Id" />
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

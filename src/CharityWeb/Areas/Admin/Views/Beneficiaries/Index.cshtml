@@ -37,8 +37,14 @@
                 {
                     <tr>
                         <td>@(b.BeneficiaryType == "LocalAuthority" ? "Chính quyền địa phương" : "Hộ dân")</td>
-                        <td class="fw-semibold">@b.FullNameOrUnit</td>
-                        <td>@b.Ward, @b.Province</td>
+                        <td class="fw-semibold">
+                            @b.FullNameOrUnit
+                            @if (b.HouseholdSize.HasValue)
+                            {
+                                <span class="small text-muted fw-normal">(@b.HouseholdSize khẩu)</span>
+                            }
+                        </td>
+                        <td>@(!string.IsNullOrEmpty(b.HamletOrAddress) ? $"{b.HamletOrAddress}, " : "")@b.Ward, @b.Province</td>
                         <td><code>@(b.IdentityCode ?? "-")</code></td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@b.Id">Sửa</a>

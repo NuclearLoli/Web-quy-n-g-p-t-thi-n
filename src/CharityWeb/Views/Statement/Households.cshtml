@@ -1,0 +1,142 @@
+@model HouseholdStatementIndexViewModel
+@{
+    ViewData["Title"] = "Sao kê Chi tiết Hộ gia đình";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Sao kê Chi tiết từng Hộ gia đình</h1>
+        <p class="text-muted small mb-0">Công khai minh bạch số tiền, hiện vật và chứng từ bàn giao tới từng hộ thụ hưởng (mã định danh được che một phần để bảo vệ dữ liệu cá nhân).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Sao kê Thu–Chi chung</a>
+        <a class="btn btn-outline-success btn-sm"
+           asp-action="ExportHouseholdsCsv"
+           asp-route-campaignId="@Model.CampaignId"
+           asp-route-province="@Model.Province"
+           asp-route-q="@Model.Query">
+            Xuất CSV Hộ gia đình
+        </a>
+    </div>
+</div>
+
+<form method="get" asp-action="Households" class="clean-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="hhQ" class="form-label small fw-semibold mb-1">Tìm tên hộ, thôn/bản, xã, hạng mục</label>
+            <input id="hhQ" name="q" value="@Model.Query" class="form-control" placeholder="VD: Lô Văn Hợi, Mường Xén, CUUTRO26..." />
+        </div>
+        <div class="col-md-3">
+            <label for="hhCmp" class="form-label small fw-semibold mb-1">Chiến dịch</label>
+            <select id="hhCmp" name="campaignId" class="form-select">
+                <option value="">Tất cả chiến dịch</option>
+                @foreach (var c in Model.Campaigns)
+                {
+                    <option value="@c.Id" selected="@(Model.CampaignId == c.Id)">[@c.Code] @c.Title</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="hhProv" class="form-label small fw-semibold mb-1">Tỉnh / Thành phố</label>
+            <select id="hhProv" name="province" class="form-select">
+                <option value="">Tất cả tỉnh/thành</option>
+                @foreach (var p in Model.Provinces)
+                {
+                    <option value="@p" selected="@(Model.Province == p)">@p</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-gov">Tra cứu</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-strip p-3">
+            <div class="small text-muted">Số hộ gia đình thụ hưởng</div>
+            <div class="fs-4 fw-bold text-dark tabular-nums">@Model.DistinctHouseholdCount hộ (@Model.Items.Count lượt)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-strip p-3">
+            <div class="small text-muted">Tổng tiền mặt đã trao tận hộ</div>
+            <div class="fs-4 fw-bold text-success tabular-nums">@Model.TotalCashSupported.ToString("N0") VNĐ</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-strip p-3">
+            <div class="small text-muted">Tổng giá trị hiện vật quy đổi</div>
+            <div class="fs-4 fw-bold text-primary tabular-nums">@Model.TotalInKindValueSupported.ToString("N0") VNĐ</div>
+        </div>
+    </div>
+</div>
+
+<div class="clean-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabular-nums">
+            <thead>
+                <tr>
+                    <th>Tên hộ gia đình</th>
+                    <th>Mã định danh</th>
+                    <th>Địa bàn (Thôn/Xã/Tỉnh)</th>
+                    <th>Chiến dịch</th>
+                    <th>Hạng mục</th>
+                    <th class="text-end">Tiền mặt</th>
+                    <th>Hiện vật</th>
+                    <th>Ngày nhận</th>
+                    <th>Biên bản</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy dữ liệu hộ gia đình phù hợp.</td></tr>
+                }
+                else
+                {
+                    @foreach (var h in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                <a class="text-decoration-none" asp-action="Household" asp-route-id="@h.BeneficiaryId">@h.HouseholdName</a>
+                                @if (h.HouseholdSize.HasValue)
+                                {
+                                    <div class="small text-muted fw-normal">@h.HouseholdSize nhân khẩu</div>
+                                }
+                            </td>
+                            <td><code>@h.MaskedIdentityCode</code></td>
+                            <td class="small">@h.HamletOrAddress, @h.Ward, @h.Province</td>
+                            <td><span class="badge bg-light text-dark border">@h.CampaignCode</span></td>
+                            <td class="small">@h.SupportCategory</td>
+                            <td class="text-end fw-bold text-success">@h.CashAmount.ToString("N0") đ</td>
+                            <td class="small">
+                                @if (!string.IsNullOrWhiteSpace(h.InKindItem))
+                                {
+                                    <div>@h.InKindItem</div>
+                                    <div class="text-muted">(@h.InKindValue.ToString("N0") đ)</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="small text-muted">@h.DeliveredAt?.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(h.ProofPhotoUrl))
+                                {
+                                    <a href="@h.ProofPhotoUrl" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Xem ảnh</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

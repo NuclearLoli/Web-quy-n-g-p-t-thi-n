@@ -75,20 +75,38 @@ VALUES
      1000000, N'VietQR', N'CUUTRO26 9E12B4', NULL, N'Pending', 0, NULL);
 
 -- 5. Đối tượng / Địa phương thụ hưởng
-INSERT INTO dbo.Beneficiaries (BeneficiaryType, FullNameOrUnit, Province, Ward, IdentityCode, Notes)
+INSERT INTO dbo.Beneficiaries (BeneficiaryType, FullNameOrUnit, Province, Ward, HamletOrAddress, HouseholdSize, IdentityCode, Notes)
 VALUES
-    (N'LocalAuthority', N'UBND Xã Mường Xén', N'Nghệ An', N'Xã Mường Xén', N'NA-KYSON-MX', N'Tiếp nhận nhu yếu phẩm đợt 1 cho 50 hộ'),
-    (N'Household',      N'Hộ ông Lô Văn Hợi',  N'Nghệ An', N'Xã Tà Cạ',     N'HN-NA-00421', N'Hộ nghèo bị sập nhà do lũ');
+    (N'LocalAuthority', N'UBND Xã Mường Xén',   N'Nghệ An', N'Xã Mường Xén', N'Trụ sở UBND Xã Mường Xén', NULL, N'NA-KYSON-MX', N'Đầu mối tiếp nhận cứu trợ đợt 1'),
+    (N'Household',      N'Hộ ông Lô Văn Hợi',    N'Nghệ An', N'Xã Tà Cạ',     N'Bản Hòa Sơn',             5,    N'HN-NA-00421', N'Hộ nghèo bị sập nhà do lũ'),
+    (N'Household',      N'Hộ bà Vi Thị Lan',     N'Nghệ An', N'Xã Mường Xén', N'Khối 2',                  4,    N'HN-NA-00815', N'Hộ cận nghèo ngập sâu 1.5m'),
+    (N'Household',      N'Hộ ông Xồng Bá Xá',    N'Nghệ An', N'Xã Mường Xén', N'Bản Sơn Thành',           6,    N'HN-NA-00932', N'Hộ neo đơn, thiếu lương thực'),
+    (N'Household',      N'Hộ bà Moong Thị Mơ',   N'Nghệ An', N'Xã Mường Xén', N'Bản Bình Sơn',            3,    N'HN-NA-01044', N'Hộ có trẻ nhỏ vùng cô lập');
 
-DECLARE @BenXa INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'NA-KYSON-MX');
-DECLARE @BenHo INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'HN-NA-00421');
+DECLARE @BenXa  INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'NA-KYSON-MX');
+DECLARE @BenHoi INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'HN-NA-00421');
+DECLARE @BenLan INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'HN-NA-00815');
+DECLARE @BenXa2 INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'HN-NA-00932');
+DECLARE @BenMo  INT = (SELECT Id FROM dbo.Beneficiaries WHERE IdentityCode = N'HN-NA-01044');
 
 -- 6. Đợt giải ngân (Staff tạo, Accountant duyệt -> đảm bảo CreatedBy <> ApprovedBy)
 INSERT INTO dbo.Disbursements
     (CampaignId, BeneficiaryId, Amount, Purpose, ProofImageUrl, CreatedBy, ApprovedBy, Status, DisbursedAt)
 VALUES
-    (@CmpCuuTro, @BenXa, 300000, N'Mua nước sạch và lương khô đợt 1 trao cho UBND Xã Mường Xén', N'/uploads/proofs/bien-ban-muong-xen.jpg', @StaffId, @AccountantId, N'Disbursed', '2026-11-18 16:00:00'),
-    (@CmpXNT,    @BenHo, 50000000, N'Hỗ trợ xây mới 01 căn nhà đại đoàn kết tại Xã Tà Cạ', N'/uploads/proofs/nha-dai-doan-ket-01.jpg', @StaffId, @AccountantId, N'Disbursed', '2026-11-20 10:15:00');
+    (@CmpCuuTro, @BenXa,  300000,   N'Hỗ trợ khẩn cấp tiền mặt & nhu yếu phẩm đợt 1 tại Xã Mường Xén', N'/images/news/news-gov.svg',     @StaffId, @AccountantId, N'Disbursed', '2026-11-18 16:00:00'),
+    (@CmpXNT,    @BenHoi, 50000000, N'Hỗ trợ xây mới 01 căn nhà đại đoàn kết tại Xã Tà Cạ',          N'/images/news/news-housing.svg', @StaffId, @AccountantId, N'Disbursed', '2026-11-20 10:15:00');
+
+DECLARE @DisbCuuTro INT = (SELECT TOP 1 Id FROM dbo.Disbursements WHERE CampaignId = @CmpCuuTro ORDER BY Id);
+DECLARE @DisbXnt    INT = (SELECT TOP 1 Id FROM dbo.Disbursements WHERE CampaignId = @CmpXNT ORDER BY Id);
+
+-- 6b. Chi tiết giải ngân tới từng Hộ gia đình (Tổng CashAmount <= Disbursement.Amount)
+INSERT INTO dbo.HouseholdDisbursements
+    (DisbursementId, BeneficiaryId, CashAmount, InKindItem, InKindValue, SupportCategory, DeliveredAt, ProofPhotoUrl, IsConfirmedReceived)
+VALUES
+    (@DisbCuuTro, @BenLan, 100000,   N'10kg gạo, 2 thùng nước sạch', 250000, N'Cứu trợ khẩn cấp',    '2026-11-18 16:30:00', N'/images/news/news-gov.svg',     1),
+    (@DisbCuuTro, @BenXa2, 100000,   N'10kg gạo, 1 bộ chăn màn',     350000, N'Cứu trợ khẩn cấp',    '2026-11-18 16:45:00', N'/images/news/news-gov.svg',     1),
+    (@DisbCuuTro, @BenMo,  100000,   N'10kg gạo, sữa dinh dưỡng',    300000, N'Cứu trợ khẩn cấp',    '2026-11-18 17:00:00', N'/images/news/news-gov.svg',     1),
+    (@DisbXnt,    @BenHoi, 50000000, NULL,                           0,      N'Xây nhà đại đoàn kết', '2026-11-20 10:30:00', N'/images/news/news-housing.svg', 1);
 GO
 
 -- 7. Bài báo mẫu từ Cổng TTĐT Chính phủ / Báo Điện tử Chính phủ

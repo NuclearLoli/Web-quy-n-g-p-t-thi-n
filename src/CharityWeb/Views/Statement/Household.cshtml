@@ -1,0 +1,97 @@
+@model HouseholdDetailViewModel
+@{
+    ViewData["Title"] = $"Hồ sơ hỗ trợ - {Model.HouseholdName}";
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Households">Sao kê Hộ gia đình</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.HouseholdName</li>
+    </ol>
+</nav>
+
+<div class="clean-card p-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-7">
+            <span class="badge bg-info-subtle text-info-emphasis border mb-2">Hồ sơ minh bạch hộ thụ hưởng</span>
+            <h1 class="h4 fw-bold mb-1">@Model.HouseholdName</h1>
+            <p class="text-muted small mb-0">
+                Mã định danh (đã che): <code>@Model.MaskedIdentityCode</code> |
+                Địa chỉ: <strong>@Model.HamletOrAddress, @Model.Ward, @Model.Province</strong>
+                @if (Model.HouseholdSize.HasValue)
+                {
+                    <span> | Số nhân khẩu: <strong>@Model.HouseholdSize</strong></span>
+                }
+            </p>
+        </div>
+        <div class="col-md-5">
+            <div class="row g-2 text-end">
+                <div class="col-6">
+                    <div class="stat-strip p-3">
+                        <div class="small text-muted">Tổng tiền mặt đã nhận</div>
+                        <div class="fs-5 fw-bold text-success tabular-nums">@Model.TotalCashReceived.ToString("N0") đ</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-strip p-3">
+                        <div class="small text-muted">Giá trị hiện vật</div>
+                        <div class="fs-5 fw-bold text-primary tabular-nums">@Model.TotalInKindValueReceived.ToString("N0") đ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clean-card p-3">
+    <h2 class="h6 fw-bold mb-3">Lịch sử các đợt hỗ trợ đã nhận (@Model.History.Count lượt)</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabular-nums">
+            <thead>
+                <tr>
+                    <th>Chiến dịch</th>
+                    <th>Hạng mục</th>
+                    <th class="text-end">Tiền mặt</th>
+                    <th>Hiện vật</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày nhận</th>
+                    <th>Chứng từ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.History.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Chưa có đợt giải ngân hoàn tất cho hộ này.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.History)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge bg-light text-dark border">@item.CampaignCode</span>
+                                <div class="small text-muted">@item.CampaignTitle</div>
+                            </td>
+                            <td>@item.SupportCategory</td>
+                            <td class="text-end fw-bold text-success">@item.CashAmount.ToString("N0") đ</td>
+                            <td class="small">@(string.IsNullOrEmpty(item.InKindItem) ? "-" : $"{item.InKindItem} ({item.InKindValue:N0} đ)")</td>
+                            <td>
+                                <span class="badge @(item.IsConfirmedReceived ? "badge-status-active" : "badge-status-closed")">
+                                    @(item.IsConfirmedReceived ? "Đã ký nhận" : "Chờ xác nhận")
+                                </span>
+                            </td>
+                            <td class="small text-muted">@item.DeliveredAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.ProofPhotoUrl))
+                                {
+                                    <a href="@item.ProofPhotoUrl" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Xem biên bản</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

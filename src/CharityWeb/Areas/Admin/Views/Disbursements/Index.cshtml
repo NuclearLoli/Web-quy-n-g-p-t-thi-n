@@ -39,6 +39,7 @@
                     <th class="text-end">Số tiền</th>
                     <th>Người lập / Duyệt</th>
                     <th>Chứng từ</th>
+                    <th>Hộ dân</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
@@ -63,6 +64,11 @@
                             {
                                 <a href="@d.ProofImageUrl" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">Xem</a>
                             }
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@d.Id" class="btn btn-outline-primary btn-sm">
+                                Chi tiết (@d.HouseholdDisbursements.Count hộ)
+                            </a>
                         </td>
                         <td>
                             <span class="badge @(d.Status == "Disbursed" ? "bg-success" : d.Status == "Draft" ? "bg-warning text-dark" : "bg-secondary")">@d.Status</span>

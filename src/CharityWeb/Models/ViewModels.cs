@@ -10,9 +10,11 @@ public class HomeIndexViewModel
     public List<CampaignFinancialSummary> Campaigns { get; set; } = [];
     public List<GovArticle> GovArticles { get; set; } = [];
     public List<PublicDonationDto> RecentDonations { get; set; } = [];
+    public List<HouseholdStatementItemDto> RecentHouseholdAids { get; set; } = [];
     public long TotalSystemDonations { get; set; }
     public long TotalSystemPledged { get; set; }
     public long TotalSystemDisbursed { get; set; }
+    public int TotalHouseholdsSupported { get; set; }
 }
 
 /// <summary>
@@ -115,6 +117,64 @@ public class StatementIndexViewModel
     public List<PublicDisbursementDto> Disbursements { get; set; } = [];
     public long FilteredDonationTotal { get; set; }
     public long FilteredDisbursementTotal { get; set; }
+}
+
+public class HouseholdStatementItemDto
+{
+    public int Id { get; set; }
+    public int BeneficiaryId { get; set; }
+    public int DisbursementId { get; set; }
+    public string CampaignCode { get; set; } = string.Empty;
+    public string CampaignTitle { get; set; } = string.Empty;
+    public string HouseholdName { get; set; } = string.Empty;
+    public string MaskedIdentityCode { get; set; } = "-";
+    public string Province { get; set; } = string.Empty;
+    public string? Ward { get; set; }
+    public string? HamletOrAddress { get; set; }
+    public int? HouseholdSize { get; set; }
+    public long CashAmount { get; set; }
+    public string? InKindItem { get; set; }
+    public long InKindValue { get; set; }
+    public string SupportCategory { get; set; } = string.Empty;
+    public DateTime? DeliveredAt { get; set; }
+    public string? ProofPhotoUrl { get; set; }
+    public bool IsConfirmedReceived { get; set; }
+}
+
+public class HouseholdStatementIndexViewModel
+{
+    public int? CampaignId { get; set; }
+    public string? Province { get; set; }
+    public string? Query { get; set; }
+    public List<Campaign> Campaigns { get; set; } = [];
+    public List<string> Provinces { get; set; } = [];
+    public List<HouseholdStatementItemDto> Items { get; set; } = [];
+    public int DistinctHouseholdCount { get; set; }
+    public long TotalCashSupported { get; set; }
+    public long TotalInKindValueSupported { get; set; }
+}
+
+public class HouseholdDetailViewModel
+{
+    public int BeneficiaryId { get; set; }
+    public string HouseholdName { get; set; } = string.Empty;
+    public string MaskedIdentityCode { get; set; } = "-";
+    public string Province { get; set; } = string.Empty;
+    public string? Ward { get; set; }
+    public string? HamletOrAddress { get; set; }
+    public int? HouseholdSize { get; set; }
+    public long TotalCashReceived { get; set; }
+    public long TotalInKindValueReceived { get; set; }
+    public List<HouseholdStatementItemDto> History { get; set; } = [];
+}
+
+public class DisbursementDetailViewModel
+{
+    public Disbursement Disbursement { get; set; } = default!;
+    public List<HouseholdDisbursement> Items { get; set; } = [];
+    public List<Beneficiary> Households { get; set; } = [];
+    public long AllocatedCash { get; set; }
+    public long RemainingAllocatable => Disbursement.Amount - AllocatedCash;
 }
 
 public class LoginViewModel
